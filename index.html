@@ -1,0 +1,3116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dart Legacy Ultimate - Carnival Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Londrina+Solid:wght@400;900&family=Bangers&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Londrina Solid', cursive; overflow: hidden; height: 100vh; cursor: crosshair; }
+        .game-container { width: 100%; height: 100vh; position: relative; overflow: hidden; }
+        
+        /* Carnival Background */
+        .carnival-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, #1a0a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 0;
+        }
+        
+        .tent-top {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 80px;
+            background: repeating-linear-gradient(90deg, #e63946 0px, #e63946 60px, #f1faee 60px, #f1faee 120px);
+            clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+            z-index: 1;
+        }
+        
+        .string-lights { position: absolute; top: 70px; left: 0; right: 0; height: 30px; z-index: 2; }
+        .light-bulb { position: absolute; width: 12px; height: 16px; border-radius: 50%; animation: glow 1s ease-in-out infinite alternate; }
+        @keyframes glow { 0% { filter: brightness(1); } 100% { filter: brightness(1.5); box-shadow: 0 0 15px currentColor; } }
+        
+        .toy-shelf {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 100px;
+            background: linear-gradient(0deg, #8B4513 0%, #A0522D 100%);
+            border-top: 8px solid #654321; z-index: 1;
+            display: flex; justify-content: space-around; align-items: flex-end; padding: 0 20px 8px;
+        }
+        
+        .stuffed-toy { font-size: 40px; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5)); animation: toyBob 2s ease-in-out infinite; transition: transform 0.3s; }
+        .stuffed-toy:nth-child(odd) { animation-delay: 0.5s; }
+        .stuffed-toy.won { animation: toyWin 0.5s ease; }
+        @keyframes toyBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        @keyframes toyWin { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+        
+        .bg-balloon { position: absolute; font-size: 35px; opacity: 0.5; z-index: 0; animation: floatUp linear infinite; }
+        @keyframes floatUp { 0% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 0.5; } 90% { opacity: 0.5; } 100% { transform: translateY(-100px) rotate(20deg); opacity: 0; } }
+        
+        .prize-display { position: absolute; top: 100px; width: 70px; height: 280px; background: linear-gradient(180deg, #FFD700 0%, #FFA500 100%); border: 4px solid #8B4513; border-radius: 10px; display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 12px; z-index: 1; }
+        .prize-display.left { left: 8px; }
+        .prize-display.right { right: 8px; }
+        .prize-toy { font-size: 28px; }
+        
+        /* Main Menu */
+        .main-menu { width: 100%; height: 100vh; position: relative; display: flex; flex-direction: column; align-items: center; background: linear-gradient(180deg, #1a0a2e 0%, #2d1b4e 30%, #e63946 70%, #FFD700 100%); cursor: default; overflow-y: auto; padding: 20px 0; }
+        .carnival-stripe { position: absolute; top: 0; left: 0; right: 0; height: 50px; background: repeating-linear-gradient(45deg, #e63946, #e63946 20px, #f1faee 20px, #f1faee 40px); border-bottom: 6px solid #8B4513; }
+        
+        .title-container { text-align: center; margin-top: 60px; margin-bottom: 15px; z-index: 10; }
+        .title { font-family: 'Bangers', cursive; font-size: 60px; color: #FFD700; text-shadow: 3px 3px 0 #e63946, 6px 6px 0 #000; letter-spacing: 4px; animation: titleBounce 2s ease-in-out infinite; }
+        .subtitle { font-family: 'Fredoka One', cursive; font-size: 18px; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .version-tag { font-family: 'Bangers', cursive; font-size: 14px; color: #FFD700; background: #e63946; padding: 4px 12px; border-radius: 15px; margin-top: 5px; display: inline-block; }
+        @keyframes titleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        
+        /* Language Selector */
+        .language-selector { display: flex; gap: 10px; margin-bottom: 15px; z-index: 10; }
+        .lang-btn { padding: 8px 20px; font-family: 'Bangers', cursive; font-size: 16px; border: 3px solid #8B4513; border-radius: 10px; background: linear-gradient(135deg, #FFD700, #FFA500); color: #8B4513; cursor: pointer; transition: all 0.3s; box-shadow: 0 3px 0 #654321; }
+        .lang-btn:hover { transform: translateY(-2px); }
+        .lang-btn.active { background: linear-gradient(135deg, #e63946, #FF1493); color: #fff; border-color: #8B0000; box-shadow: 0 3px 0 #8B0000; }
+        
+        /* Mode Cards Container */
+        .mode-cards-container { display: flex; gap: 15px; margin-bottom: 15px; z-index: 10; flex-wrap: wrap; justify-content: center; max-width: 900px; padding: 0 10px; }
+        
+        /* Mode Card */
+        .mode-card { width: 200px; background: linear-gradient(180deg, #2a2a5a 0%, #1a1a3a 100%); border: 4px solid #4ECDC4; border-radius: 15px; padding: 12px; cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden; }
+        .mode-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .mode-card.active { border-color: #FFD700; box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        .mode-card.vs-card { border-color: #FF1493; }
+        .mode-card.vs-card.active { border-color: #FFD700; }
+        
+        /* Animated Mode Scene */
+        .mode-scene {
+            height: 90px;
+            background: linear-gradient(180deg, #0a0a2a 0%, #1a1a4a 60%, #2a1a3a 100%);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+        
+        .mode-scene::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(0deg, #3a2a4a 0%, transparent 100%);
+        }
+        
+        /* Scene elements */
+        .scene-char {
+            position: absolute;
+            font-size: 36px;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+            z-index: 5;
+        }
+        
+        .scene-item {
+            position: absolute;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5));
+        }
+        
+        .scene-ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 15px;
+            background: linear-gradient(0deg, #4a3a5a 0%, #3a2a4a 100%);
+        }
+        
+        /* Classic Mode Scene - Bear throwing dart */
+        .mode-card[data-mode="classic"] .scene-char.bear {
+            bottom: 15px;
+            left: 15%;
+            animation: classicBearThrow 2s ease-in-out infinite;
+        }
+        
+        @keyframes classicBearThrow {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-25deg) translateY(-5px); }
+            40% { transform: rotate(15deg); }
+            60%, 80% { transform: rotate(0deg); }
+        }
+        
+        .mode-card[data-mode="classic"] .scene-item.dart {
+            font-size: 20px;
+            animation: classicDartFly 2s ease-in-out infinite;
+        }
+        
+        @keyframes classicDartFly {
+            0%, 30% { left: 35%; top: 50%; opacity: 0; transform: rotate(45deg) scale(0.5); }
+            40% { left: 35%; top: 45%; opacity: 1; transform: rotate(45deg) scale(1); }
+            70% { left: 75%; top: 25%; opacity: 1; transform: rotate(45deg) scale(1); }
+            75%, 100% { left: 78%; top: 22%; opacity: 0; transform: rotate(45deg) scale(0.5); }
+        }
+        
+        .mode-card[data-mode="classic"] .scene-item.target {
+            font-size: 40px;
+            right: 8px;
+            top: 10px;
+            animation: classicTargetSpin 3s linear infinite, classicTargetHit 2s ease-in-out infinite;
+        }
+        
+        @keyframes classicTargetSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes classicTargetHit {
+            0%, 65% { filter: drop-shadow(0 0 5px transparent); }
+            70%, 80% { filter: drop-shadow(0 0 15px #FFD700); }
+            85%, 100% { filter: drop-shadow(0 0 5px transparent); }
+        }
+        
+        .mode-card[data-mode="classic"] .scene-item.balloon {
+            font-size: 16px;
+            animation: floatBalloon 2s ease-in-out infinite;
+        }
+        
+        @keyframes floatBalloon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        
+        .mode-card[data-mode="classic"] .scene-item.pop {
+            font-size: 14px;
+            animation: popEffect 2s ease-in-out infinite;
+        }
+        
+        @keyframes popEffect {
+            0%, 65% { opacity: 0; transform: scale(0); }
+            70% { opacity: 1; transform: scale(1.5); }
+            85%, 100% { opacity: 0; transform: scale(2); }
+        }
+        
+        /* Time Attack Scene - Mouse running fast */
+        .mode-card[data-mode="timeAttack"] .scene-char.mouse {
+            bottom: 15px;
+            animation: timeMouseRun 0.8s ease-in-out infinite;
+        }
+        
+        @keyframes timeMouseRun {
+            0% { left: 5%; transform: scaleX(1) translateY(0); }
+            25% { transform: scaleX(1) translateY(-12px); }
+            50% { left: 25%; transform: scaleX(1) translateY(0); }
+            75% { transform: scaleX(1) translateY(-12px); }
+            100% { left: 5%; transform: scaleX(1) translateY(0); }
+        }
+        
+        .mode-card[data-mode="timeAttack"] .scene-item.clock {
+            font-size: 35px;
+            right: 10px;
+            top: 8px;
+            animation: clockPanic 0.3s ease-in-out infinite;
+        }
+        
+        @keyframes clockPanic {
+            0%, 100% { transform: rotate(-8deg) scale(1); }
+            50% { transform: rotate(8deg) scale(1.1); }
+        }
+        
+        .mode-card[data-mode="timeAttack"] .scene-item.balloon {
+            font-size: 18px;
+            animation: timeBalloonPop 1.5s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="timeAttack"] .scene-item.balloon.b1 { left: 40%; top: 15%; animation-delay: 0s; }
+        .mode-card[data-mode="timeAttack"] .scene-item.balloon.b2 { left: 55%; top: 25%; animation-delay: 0.3s; }
+        .mode-card[data-mode="timeAttack"] .scene-item.balloon.b3 { left: 70%; top: 18%; animation-delay: 0.6s; }
+        
+        @keyframes timeBalloonPop {
+            0%, 70% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1.4); opacity: 0.5; }
+            90%, 100% { transform: scale(0); opacity: 0; }
+        }
+        
+        .mode-card[data-mode="timeAttack"] .scene-item.speed-lines {
+            font-size: 12px;
+            color: #FFD700;
+            font-family: 'Bangers', cursive;
+            animation: speedLines 0.4s linear infinite;
+        }
+        
+        /* Time to Attack Scene - Combined mode */
+        .mode-card[data-mode="timeToAttack"] .scene-char.mouse {
+            bottom: 15px;
+            left: 10%;
+            animation: timeMouseRun 0.8s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.clock {
+            font-size: 35px;
+            right: 10px;
+            top: 8px;
+            animation: clockPanic 0.3s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.bomb {
+            font-size: 28px;
+            animation: bombFall 1.5s ease-in infinite;
+        }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.bomb.b1 { right: 20%; animation-delay: 0s; }
+        .mode-card[data-mode="timeToAttack"] .scene-item.bomb.b2 { right: 50%; animation-delay: 0.5s; }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.heart {
+            font-size: 18px;
+            top: 8px;
+            animation: heartPulse 0.8s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.heart.h1 { left: 8px; animation-delay: 0s; }
+        .mode-card[data-mode="timeToAttack"] .scene-item.heart.h2 { left: 28px; animation-delay: 0.15s; }
+        .mode-card[data-mode="timeToAttack"] .scene-item.heart.h3 { left: 48px; animation-delay: 0.3s; }
+        
+        .mode-card[data-mode="timeToAttack"] .scene-item.speed-lines {
+            font-size: 12px;
+            color: #FFD700;
+            font-family: 'Bangers', cursive;
+            animation: speedLines 0.4s linear infinite;
+        }
+        
+        /* Survival Scene - Cat dodging bombs */
+        .mode-card[data-mode="survival"] .scene-char.cat {
+            bottom: 15px;
+            left: 30%;
+            animation: catDodge 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes catDodge {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-25px) rotate(-10deg); }
+            50% { transform: translateX(0) rotate(0deg); }
+            70% { transform: translateX(25px) rotate(10deg); }
+        }
+        
+        .mode-card[data-mode="survival"] .scene-item.bomb {
+            font-size: 28px;
+            animation: bombFall 1.5s ease-in infinite;
+        }
+        
+        .mode-card[data-mode="survival"] .scene-item.bomb.b1 { right: 20%; animation-delay: 0s; }
+        .mode-card[data-mode="survival"] .scene-item.bomb.b2 { right: 50%; animation-delay: 0.5s; }
+        
+        @keyframes bombFall {
+            0% { top: -20px; opacity: 1; transform: rotate(0deg); }
+            80% { top: 60px; opacity: 1; transform: rotate(360deg); }
+            85% { transform: scale(1.3) rotate(360deg); }
+            100% { top: 60px; opacity: 0; transform: scale(0) rotate(360deg); }
+        }
+        
+        .mode-card[data-mode="survival"] .scene-item.heart {
+            font-size: 18px;
+            top: 8px;
+            animation: heartPulse 0.8s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="survival"] .scene-item.heart.h1 { left: 8px; animation-delay: 0s; }
+        .mode-card[data-mode="survival"] .scene-item.heart.h2 { left: 28px; animation-delay: 0.15s; }
+        .mode-card[data-mode="survival"] .scene-item.heart.h3 { left: 48px; animation-delay: 0.3s; }
+        
+        @keyframes heartPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.25); }
+        }
+        
+        .mode-card[data-mode="survival"] .scene-item.sweat {
+            font-size: 12px;
+            animation: sweatDrop 1s ease-in infinite;
+        }
+        
+        /* VS Mode Scene - Bear vs Rabbit battle */
+        .mode-card[data-mode="versus"] .scene-char.bear {
+            bottom: 15px;
+            left: 12%;
+            animation: vsBearReady 1s ease-in-out infinite;
+        }
+        
+        @keyframes vsBearReady {
+            0%, 100% { transform: translateX(0) rotate(-5deg); }
+            50% { transform: translateX(8px) rotate(5deg); }
+        }
+        
+        .mode-card[data-mode="versus"] .scene-char.rabbit {
+            bottom: 15px;
+            right: 12%;
+            animation: vsRabbitReady 1s ease-in-out infinite;
+        }
+        
+        @keyframes vsRabbitReady {
+            0%, 100% { transform: translateX(0) rotate(5deg) scaleX(-1); }
+            50% { transform: translateX(-8px) rotate(-5deg) scaleX(-1); }
+        }
+        
+        .mode-card[data-mode="versus"] .scene-item.vs-text {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Bangers', cursive;
+            font-size: 28px;
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #e63946, -2px -2px 0 #e63946, 2px -2px 0 #e63946, -2px 2px 0 #e63946;
+            animation: vsPulse 0.5s ease-in-out infinite;
+            z-index: 10;
+        }
+        
+        @keyframes vsPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+            50% { transform: translate(-50%, -50%) scale(1.15) rotate(3deg); }
+        }
+        
+        .mode-card[data-mode="versus"] .scene-item.lightning {
+            font-size: 20px;
+            animation: lightningFlash 0.8s ease-in-out infinite;
+        }
+        
+        .mode-card[data-mode="versus"] .scene-item.lightning.l1 { left: 35%; top: 15%; animation-delay: 0s; }
+        .mode-card[data-mode="versus"] .scene-item.lightning.l2 { right: 35%; top: 20%; animation-delay: 0.4s; }
+        
+        @keyframes lightningFlash {
+            0%, 40%, 100% { opacity: 0; transform: scale(0.5); }
+            50%, 60% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        .mode-card[data-mode="versus"] .scene-item.fire {
+            font-size: 14px;
+            animation: fireFlicker 0.3s ease-in-out infinite;
+        }
+        
+        @keyframes fireFlicker {
+            0%, 100% { transform: scaleY(1) scaleX(1); opacity: 1; }
+            50% { transform: scaleY(1.2) scaleX(0.9); opacity: 0.8; }
+        }
+        
+        @keyframes speedLines {
+            0% { opacity: 1; transform: translateX(0); }
+            100% { opacity: 0.3; transform: translateX(-10px); }
+        }
+        
+        @keyframes sweatDrop {
+            0% { opacity: 0; transform: translateY(-5px); }
+            50% { opacity: 1; transform: translateY(5px); }
+            100% { opacity: 0; transform: translateY(15px); }
+        }
+        
+        /* Tutorial Modal */
+        .tutorial-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .tutorial-modal.active {
+            display: flex;
+        }
+        
+        .tutorial-content {
+            background: linear-gradient(180deg, #1a1a3a 0%, #2a2a5a 100%);
+            border: 5px solid #FFD700;
+            border-radius: 25px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255,215,0,0.3);
+        }
+        
+        .tutorial-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.3s;
+            padding: 0;
+        }
+        
+        .tutorial-close img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+        
+        .tutorial-close:hover {
+            transform: scale(1.2) rotate(15deg);
+        }
+        
+        /* Back to Menu Button in Game */
+        .back-to-menu {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 150;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            padding: 5px;
+            transition: transform 0.3s;
+        }
+        
+        .back-to-menu img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+        }
+        
+        .back-to-menu:hover {
+            transform: scale(1.15);
+        }
+        
+        /* Music Toggle Button */
+        .music-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 150;
+            cursor: pointer;
+            background: rgba(0,0,0,0.6);
+            border: 3px solid #FFD700;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .music-toggle:hover {
+            transform: scale(1.1);
+            background: rgba(255,215,0,0.3);
+        }
+        
+        .music-toggle.muted {
+            opacity: 0.5;
+        }
+        
+        /* Cartoon Scene Container */
+        .tutorial-scene {
+            height: 350px;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 60%, #90EE90 100%);
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Animated Video Tutorial */
+        .video-tutorial {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+        }
+        
+        /* Sky and clouds */
+        .tut-cloud {
+            position: absolute;
+            font-size: 40px;
+            opacity: 0.8;
+            animation: cloudFloat 20s linear infinite;
+        }
+        
+        @keyframes cloudFloat {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(calc(100vw + 100px)); }
+        }
+        
+        /* Ground/grass */
+        .tut-ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(0deg, #228B22 0%, #32CD32 50%, #90EE90 100%);
+            border-top: 4px solid #196619;
+        }
+        
+        .tut-grass {
+            position: absolute;
+            bottom: 76px;
+            font-size: 20px;
+            color: #228B22;
+        }
+        
+        /* Carnival booth */
+        .tut-booth {
+            position: absolute;
+            bottom: 80px;
+            right: 10%;
+            width: 180px;
+            height: 140px;
+            background: linear-gradient(180deg, #DEB887 0%, #D2691E 100%);
+            border-radius: 10px;
+            border: 4px solid #8B4513;
+        }
+        
+        .tut-booth::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: -15px;
+            right: -15px;
+            height: 40px;
+            background: repeating-linear-gradient(90deg, #e63946 0px, #e63946 15px, #f1faee 15px, #f1faee 30px);
+            border-radius: 10px 10px 0 0;
+            border: 3px solid #8B4513;
+        }
+        
+        /* Dartboard in booth */
+        .tut-dartboard {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, 
+                #e63946 0%, #e63946 15%,
+                #f1faee 15%, #f1faee 30%,
+                #1d3557 30%, #1d3557 45%,
+                #f1faee 45%, #f1faee 60%,
+                #e63946 60%, #e63946 75%,
+                #f1faee 75%, #f1faee 90%,
+                #1d3557 90%, #1d3557 100%);
+            border-radius: 50%;
+            border: 5px solid #8B4513;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+        }
+        
+        /* Balloons on dartboard */
+        .tut-balloon {
+            position: absolute;
+            font-size: 28px;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3));
+            transition: all 0.3s;
+        }
+        
+        /* Capybara character */
+        .tut-capybara {
+            position: absolute;
+            bottom: 60px;
+            left: 10%;
+            width: 140px;
+            height: auto;
+            z-index: 50;
+            transform-origin: center center;
+            animation: capybaraFloat 3s ease-in-out infinite;
+            filter: drop-shadow(3px 5px 8px rgba(0,0,0,0.3));
+        }
+        
+        @keyframes capybaraFloat {
+            0%, 100% { 
+                transform: translateY(0) rotate(-2deg); 
+            }
+            25% { 
+                transform: translateY(-15px) rotate(1deg); 
+            }
+            50% { 
+                transform: translateY(-8px) rotate(2deg); 
+            }
+            75% { 
+                transform: translateY(-20px) rotate(-1deg); 
+            }
+        }
+        
+        /* Different animation states */
+        .tut-capybara.pointing {
+            animation: capybaraPoint 1.5s ease-in-out infinite;
+        }
+        
+        .tut-capybara.charging {
+            animation: capybaraCharge 0.5s ease-in-out infinite;
+        }
+        
+        .tut-capybara.throwing {
+            animation: capybaraThrowAnim 0.6s ease-out;
+        }
+        
+        .tut-capybara.celebrating {
+            animation: capybaraCelebrate 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes capybaraPoint {
+            0%, 100% { transform: translateY(-10px) rotate(-5deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        @keyframes capybaraCharge {
+            0%, 100% { transform: translateY(-5px) rotate(-8deg) scale(1); }
+            50% { transform: translateY(-10px) rotate(-10deg) scale(1.05); }
+        }
+        
+        @keyframes capybaraThrowAnim {
+            0% { transform: translateY(-10px) rotate(-15deg); }
+            40% { transform: translateY(-5px) rotate(20deg); }
+            100% { transform: translateY(-10px) rotate(0deg); }
+        }
+        
+        @keyframes capybaraCelebrate {
+            0%, 100% { transform: translateY(-10px) rotate(-5deg) scale(1); }
+            25% { transform: translateY(-30px) rotate(5deg) scale(1.1); }
+            50% { transform: translateY(-15px) rotate(-3deg) scale(1.05); }
+            75% { transform: translateY(-35px) rotate(3deg) scale(1.1); }
+        }
+        
+        /* Sparkle effects around capybara */
+        .capybara-sparkle {
+            position: absolute;
+            font-size: 20px;
+            opacity: 0;
+            z-index: 55;
+            pointer-events: none;
+        }
+        
+        .capybara-sparkle.active {
+            animation: sparkleAnim 1s ease-out forwards;
+        }
+        
+        @keyframes sparkleAnim {
+            0% { opacity: 0; transform: scale(0) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1.2) rotate(180deg); }
+            100% { opacity: 0; transform: scale(0.5) rotate(360deg) translateY(-30px); }
+        }
+        
+        /* Capybara arm/hand for pointing */
+        .tut-hand {
+            position: absolute;
+            font-size: 35px;
+            z-index: 60;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.3));
+        }
+        
+        /* Cursor pointer */
+        .tut-cursor {
+            position: absolute;
+            font-size: 40px;
+            z-index: 100;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+            transition: all 0.5s ease;
+        }
+        
+        /* Power bar */
+        .tut-powerbar {
+            position: absolute;
+            bottom: 200px;
+            left: 12%;
+            width: 80px;
+            height: 18px;
+            background: rgba(0,0,0,0.7);
+            border: 3px solid #FFD700;
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 70;
+            opacity: 0;
+        }
+        
+        .tut-powerbar .fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #32CD32, #FFD700, #e63946);
+            border-radius: 8px;
+            transition: width 0.1s;
+        }
+        
+        /* Flying dart */
+        .tut-dart {
+            position: absolute;
+            font-size: 35px;
+            z-index: 80;
+            opacity: 0;
+            transform: rotate(45deg);
+        }
+        
+        /* Pop effect */
+        .tut-pop {
+            position: absolute;
+            font-size: 50px;
+            z-index: 90;
+            opacity: 0;
+            transform: scale(0);
+        }
+        
+        /* Score popup */
+        .tut-score-popup {
+            position: absolute;
+            font-family: 'Bangers', cursive;
+            font-size: 32px;
+            color: #FFD700;
+            text-shadow: 3px 3px 0 #e63946, -1px -1px 0 #000;
+            z-index: 95;
+            opacity: 0;
+        }
+        
+        /* Speech bubble */
+        .tut-bubble {
+            position: absolute;
+            background: #fff;
+            border-radius: 20px;
+            padding: 12px 18px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 16px;
+            color: #333;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            z-index: 110;
+            opacity: 0;
+            transform: scale(0);
+            max-width: 180px;
+            text-align: center;
+        }
+        
+        .tut-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 25px;
+            border: 12px solid transparent;
+            border-top-color: #fff;
+        }
+        
+        /* Step indicator */
+        .tut-step-indicator {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 120;
+        }
+        
+        .step-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            border: 2px solid #fff;
+            transition: all 0.3s;
+        }
+        
+        .step-dot.active {
+            background: #FFD700;
+            transform: scale(1.3);
+            box-shadow: 0 0 10px #FFD700;
+        }
+        
+        .step-dot.completed {
+            background: #32CD32;
+        }
+        
+        /* Progress bar */
+        .tut-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 6px;
+            background: #FFD700;
+            z-index: 120;
+            transition: width 0.3s;
+        }
+        
+        /* Replay button */
+        .tut-replay {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 120;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .tut-replay:hover {
+            background: #FFD700;
+            color: #333;
+            transform: rotate(360deg);
+        }
+        
+        /* Animation keyframes for tutorial sequence */
+        @keyframes capybaraIdle {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(2deg); }
+        }
+        
+        @keyframes capybaraPoint {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(-15deg); }
+            100% { transform: rotate(0deg); }
+        }
+        
+        @keyframes capybaraThrow {
+            0% { transform: rotate(0deg) translateX(0); }
+            30% { transform: rotate(-25deg) translateX(-10px); }
+            60% { transform: rotate(20deg) translateX(10px); }
+            100% { transform: rotate(0deg) translateX(0); }
+        }
+        
+        @keyframes capybaraCelebrate {
+            0%, 100% { transform: translateY(0) scale(1); }
+            25% { transform: translateY(-20px) scale(1.1); }
+            50% { transform: translateY(-10px) scale(1.05); }
+            75% { transform: translateY(-25px) scale(1.1); }
+        }
+        
+        @keyframes balloonPop {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        
+        @keyframes scoreFloat {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            20% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1); }
+        }
+        
+        @keyframes popExpand {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        @keyframes bubbleAppear {
+            0% { opacity: 0; transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        
+        /* Confetti */
+        .tut-confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            opacity: 0;
+            font-size: 25px;
+        }
+        
+        @keyframes confettiFall {
+            0% { 
+                opacity: 1; 
+                transform: translateY(0) rotate(0deg) scale(1); 
+            }
+            100% { 
+                opacity: 0; 
+                transform: translateY(150px) rotate(720deg) scale(0.5); 
+            }
+        }
+        
+        /* Scene Background Elements */
+        .scene-stars {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+        }
+        
+        .scene-star {
+            position: absolute;
+            color: #fff;
+            font-size: 8px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+        
+        .scene-lanterns {
+            position: absolute;
+            top: 10px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .scene-lantern {
+            font-size: 25px;
+            animation: lanternSwing 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px currentColor);
+        }
+        
+        @keyframes lanternSwing {
+            0%, 100% { transform: rotate(-8deg); }
+            50% { transform: rotate(8deg); }
+        }
+        
+        .scene-ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(0deg, #4a3a5a 0%, #3a2a4a 100%);
+        }
+        
+        .scene-booth {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 120px;
+            background: linear-gradient(180deg, #8B4513 0%, #654321 100%);
+            border-radius: 10px 10px 0 0;
+        }
+        
+        .scene-booth::before {
+            content: '';
+            position: absolute;
+            top: -25px;
+            left: -20px;
+            right: -20px;
+            height: 35px;
+            background: repeating-linear-gradient(90deg, #e63946, #e63946 20px, #f1faee 20px, #f1faee 40px);
+            border-radius: 10px 10px 0 0;
+        }
+        
+        .scene-dartboard {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #4169E1 20%, #F5F5DC 40%, #2E8B57 70%, #8B4513 100%);
+            border-radius: 50%;
+            border: 4px solid #654321;
+            animation: boardSpin 8s linear infinite;
+        }
+        
+        @keyframes boardSpin {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            100% { transform: translateX(-50%) rotate(360deg); }
+        }
+        
+        /* Tutorial Characters */
+        .tut-character {
+            position: absolute;
+            font-size: 70px;
+            filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));
+            z-index: 10;
+        }
+        
+        .tut-character.main {
+            bottom: 60px;
+            left: 15%;
+            animation: characterBounce 1s ease-in-out infinite;
+        }
+        
+        @keyframes characterBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        .tut-character.teacher {
+            bottom: 60px;
+            right: 10%;
+            animation: teacherWave 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes teacherWave {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+        
+        /* Speech Bubble */
+        .tut-speech {
+            position: absolute;
+            top: 50px;
+            right: 15%;
+            background: #fff;
+            border-radius: 20px;
+            padding: 12px 18px;
+            max-width: 200px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            color: #333;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            animation: speechPop 0.5s ease;
+        }
+        
+        .tut-speech::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            right: 30px;
+            border: 15px solid transparent;
+            border-top-color: #fff;
+        }
+        
+        @keyframes speechPop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* Animated Tutorial Elements */
+        .tut-item {
+            position: absolute;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+        }
+        
+        .tut-item.cursor {
+            font-size: 30px;
+            animation: cursorMove 2s ease-in-out infinite;
+        }
+        
+        @keyframes cursorMove {
+            0%, 100% { left: 20%; top: 60%; }
+            50% { left: 45%; top: 45%; }
+        }
+        
+        .tut-item.power-bar {
+            bottom: 70px;
+            left: 18%;
+            width: 60px;
+            height: 15px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .tut-item.power-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #32CD32, #FFD700, #e63946);
+            animation: powerCharge 2s ease-in-out infinite;
+        }
+        
+        @keyframes powerCharge {
+            0%, 100% { width: 20%; }
+            50% { width: 90%; }
+        }
+        
+        .tut-item.dart-fly {
+            font-size: 25px;
+            animation: dartTravel 2s ease-in-out infinite;
+        }
+        
+        @keyframes dartTravel {
+            0% { left: 25%; top: 65%; opacity: 0; transform: rotate(45deg); }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { left: 48%; top: 40%; opacity: 0; transform: rotate(45deg); }
+        }
+        
+        .tut-item.balloon-pop {
+            font-size: 25px;
+            animation: balloonBurst 2s ease-in-out infinite;
+        }
+        
+        @keyframes balloonBurst {
+            0%, 70% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1.5); opacity: 0.5; }
+            90%, 100% { transform: scale(0); opacity: 0; }
+        }
+        
+        .tut-item.score-pop {
+            font-family: 'Bangers', cursive;
+            font-size: 20px;
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #000;
+            animation: scoreFly 2s ease-out infinite;
+        }
+        
+        @keyframes scoreFly {
+            0%, 70% { opacity: 0; transform: translateY(0); }
+            75% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+        
+        /* Tutorial Steps Panel */
+        .tutorial-panel {
+            padding: 25px;
+        }
+        
+        .tutorial-title {
+            font-family: 'Bangers', cursive;
+            font-size: 36px;
+            color: #FFD700;
+            text-align: center;
+            text-shadow: 3px 3px 0 #e63946;
+            margin-bottom: 20px;
+        }
+        
+        .tutorial-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .step-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            border-left: 5px solid #4ECDC4;
+            transition: transform 0.3s, background 0.3s;
+        }
+        
+        .step-card:hover {
+            transform: translateX(10px);
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .step-number {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Bangers', cursive;
+            font-size: 24px;
+            color: #333;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        
+        .step-icon {
+            font-size: 35px;
+            flex-shrink: 0;
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-title {
+            font-family: 'Bangers', cursive;
+            font-size: 18px;
+            color: #FFD700;
+            margin-bottom: 3px;
+        }
+        
+        .step-desc {
+            font-family: 'Fredoka One', cursive;
+            font-size: 12px;
+            color: #fff;
+            line-height: 1.4;
+        }
+        
+        /* Pro Tips */
+        .tutorial-tips {
+            background: linear-gradient(135deg, rgba(78,205,196,0.2), rgba(68,179,171,0.2));
+            border: 3px solid #4ECDC4;
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .tips-title {
+            font-family: 'Bangers', cursive;
+            font-size: 20px;
+            color: #4ECDC4;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .tip-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 11px;
+            color: #fff;
+            margin: 8px 0;
+            padding: 8px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        
+        .tip-icon {
+            font-size: 20px;
+        }
+        
+        /* Start Button */
+        .tutorial-start {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: 'Bangers', cursive;
+            font-size: 28px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #e63946, #FF1493);
+            color: #FFFF00;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #8B0000;
+            transition: transform 0.2s;
+        }
+        
+        .tutorial-start:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 0 #8B0000;
+        }
+        
+        .tutorial-start:active {
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 #8B0000;
+        }
+        
+        .mode-icon { font-size: 35px; text-align: center; margin-bottom: 5px; }
+        .mode-title { font-family: 'Bangers', cursive; font-size: 22px; color: #FFD700; text-align: center; text-shadow: 2px 2px 0 #000; }
+        .mode-subtitle { font-family: 'Fredoka One', cursive; font-size: 11px; color: #4ECDC4; text-align: center; margin-bottom: 8px; }
+        
+        .mode-features { font-family: 'Fredoka One', cursive; font-size: 10px; color: #fff; margin-bottom: 10px; }
+        .mode-features li { margin: 3px 0; list-style: none; }
+        .mode-features li::before { content: '✓ '; color: #4ECDC4; }
+        
+        .mode-price { display: flex; justify-content: center; align-items: center; gap: 5px; background: linear-gradient(135deg, #FFD700, #FFA500); padding: 6px 12px; border-radius: 20px; margin-top: 8px; }
+        .mode-price .coin { font-size: 16px; }
+        .mode-price .amount { font-family: 'Bangers', cursive; font-size: 18px; color: #8B4513; }
+        .mode-price.free { background: linear-gradient(135deg, #32CD32, #228B22); }
+        .mode-price.free .amount { color: #fff; }
+        
+        .mode-badge { position: absolute; top: -5px; right: -5px; background: #e63946; color: #fff; font-family: 'Bangers', cursive; font-size: 10px; padding: 3px 8px; border-radius: 10px; transform: rotate(15deg); }
+        
+        /* Tutorial Button on Mode Cards */
+        .tutorial-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #4ECDC4, #44b3ab);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+        
+        .tutorial-btn:hover {
+            transform: scale(1.2);
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+        }
+        
+        /* Prize Meter on Menu */
+        .menu-prize-meter { background: linear-gradient(180deg, #2a2a5a 0%, #1a1a3a 100%); border: 4px solid #FFD700; border-radius: 15px; padding: 15px; margin-bottom: 15px; z-index: 10; min-width: 320px; }
+        .prize-meter-title { font-family: 'Bangers', cursive; font-size: 22px; color: #FFD700; text-align: center; margin-bottom: 10px; text-shadow: 2px 2px 0 #000; }
+        .prize-tier { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 5px 0; border-radius: 10px; background: rgba(255,255,255,0.1); }
+        .prize-tier-icon { font-size: 28px; }
+        .prize-tier-info { flex: 1; }
+        .prize-tier-name { font-family: 'Bangers', cursive; font-size: 16px; color: #FFD700; }
+        .prize-tier-points { font-family: 'Fredoka One', cursive; font-size: 11px; color: #4ECDC4; }
+        .prize-tier-reward { font-family: 'Fredoka One', cursive; font-size: 10px; color: #fff; }
+        .prize-tier.grand { background: linear-gradient(90deg, rgba(255,215,0,0.3), rgba(255,165,0,0.3)); border: 2px solid #FFD700; }
+        
+        .start-button { padding: 15px 50px; font-family: 'Bangers', cursive; font-size: 40px; border: 5px solid #8B4513; border-radius: 18px; background: linear-gradient(135deg, #e63946, #FF1493); color: #FFFF00; cursor: pointer; box-shadow: 0 6px 0 #8B0000; z-index: 10; animation: pulse 1.5s ease-in-out infinite; margin-bottom: 20px; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        
+        .watermark { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); font-family: 'Fredoka One', cursive; font-size: 12px; color: rgba(255,255,255,0.25); z-index: 1000; }
+        
+        /* Game Screen */
+        .game-screen { display: none; width: 100%; height: 100vh; position: relative; }
+        .game-screen.active { display: block; }
+        
+        /* VS Mode specific */
+        .vs-hud { position: absolute; top: 85px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; z-index: 100; pointer-events: none; }
+        .player-hud { background: rgba(0,0,0,0.8); border: 3px solid; border-radius: 12px; padding: 10px 15px; min-width: 150px; }
+        .player-hud.p1 { border-color: #4ECDC4; }
+        .player-hud.p2 { border-color: #FF6B6B; }
+        .player-name { font-family: 'Bangers', cursive; font-size: 18px; text-align: center; margin-bottom: 5px; }
+        .player-hud.p1 .player-name { color: #4ECDC4; }
+        .player-hud.p2 .player-name { color: #FF6B6B; }
+        .player-score { font-family: 'Bangers', cursive; font-size: 28px; color: #FFD700; text-align: center; }
+        .player-turn { background: #FFD700; color: #000; font-family: 'Bangers', cursive; font-size: 12px; padding: 2px 8px; border-radius: 10px; text-align: center; margin-top: 5px; display: none; }
+        .player-turn.active { display: block; animation: turnPulse 0.5s ease infinite; }
+        @keyframes turnPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        
+        /* HUD */
+        .game-hud { position: absolute; top: 85px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 90px; z-index: 100; pointer-events: none; }
+        .hud-left, .hud-right { display: flex; flex-direction: column; gap: 8px; }
+        .hud-item { font-family: 'Bangers', cursive; font-size: 20px; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 8px; border: 2px solid #FFD700; }
+        .hud-item.combo { background: linear-gradient(135deg, #e63946, #FF1493); border-color: #FFD700; animation: comboPulse 0.3s ease; }
+        @keyframes comboPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        
+        .combo-display { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Bangers', cursive; font-size: 70px; color: #FFD700; text-shadow: 4px 4px 0 #e63946, 8px 8px 0 #000; opacity: 0; z-index: 200; pointer-events: none; }
+        .combo-display.show { animation: comboShow 0.8s ease-out forwards; }
+        @keyframes comboShow { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5) translateY(-50px); } }
+        
+        .power-meter { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); width: 180px; height: 22px; background: rgba(0,0,0,0.7); border: 3px solid #FFD700; border-radius: 12px; overflow: hidden; z-index: 100; }
+        .power-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #32CD32, #FFD700, #e63946); transition: width 0.05s linear; border-radius: 10px; }
+        .power-label { position: absolute; bottom: 136px; left: 50%; transform: translateX(-50%); font-family: 'Bangers', cursive; font-size: 14px; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); }
+        
+        .crosshair { position: absolute; width: 36px; height: 36px; pointer-events: none; z-index: 300; transform: translate(-50%, -50%); }
+        .crosshair::before, .crosshair::after { content: ''; position: absolute; background: #FFD700; box-shadow: 0 0 8px #FFD700; }
+        .crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+        .crosshair::after { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+        .crosshair-circle { position: absolute; width: 26px; height: 26px; border: 2px solid #FFD700; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 8px rgba(255, 215, 0, 0.5); }
+        
+        .dartboard-area { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 350px; height: 350px; }
+        .rotating-board { width: 100%; height: 100%; position: relative; }
+        .dartboard-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 560px; height: 560px; border-radius: 50%; background: #2E8B57; border: 14px solid #8B4513; box-shadow: inset 0 0 50px rgba(0,0,0,0.3), 0 12px 50px rgba(0,0,0,0.6), 0 0 0 5px #654321; overflow: hidden; }
+        .dartboard-center::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 360px; height: 360px; border-radius: 50%; background: #F5F5DC; }
+        .dartboard-center::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px; border-radius: 50%; background: #4169E1; }
+        #balloonContainer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 560px; height: 560px; z-index: 10; }
+        
+        .balloon { position: absolute; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Bangers', cursive; font-size: 11px; font-weight: bold; color: #000; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; cursor: crosshair; transition: transform 0.15s; box-shadow: inset -5px -6px 10px rgba(0,0,0,0.15), inset 5px 5px 10px rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.3); }
+        .balloon::before { content: ''; position: absolute; top: 4%; left: 6%; width: 5px; height: 5px; background: radial-gradient(ellipse at 35% 35%, rgba(255,255,255,0.95), transparent 70%); border-radius: 50%; pointer-events: none; }
+        .balloon:hover { transform: scale(1.4); z-index: 20; }
+        .balloon.popped { animation: popBalloon 0.3s ease forwards; pointer-events: none; }
+        @keyframes popBalloon { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } 100% { transform: scale(0); opacity: 0; } }
+        
+        .balloon-1 { background: linear-gradient(135deg, #FF6B6B, #ee5a5a); }
+        .balloon-2 { background: linear-gradient(135deg, #4ECDC4, #44b3ab); }
+        .balloon-3 { background: linear-gradient(135deg, #95E1D3, #7dd3c4); }
+        .balloon-4 { background: linear-gradient(135deg, #F8B500, #e6a800); }
+        .balloon-5 { background: linear-gradient(135deg, #DDA0DD, #cc8fcc); }
+        .balloon-6 { background: linear-gradient(135deg, #87CEEB, #6fb9d9); }
+        
+        .balloon.bomb { background: linear-gradient(135deg, #1a1a1a, #3a3a3a) !important; border: 3px solid #FF0000 !important; color: #FF0000 !important; text-shadow: 0 0 6px #FF0000 !important; animation: bombPulse 0.4s ease-in-out infinite; font-size: 24px !important; }
+        @keyframes bombPulse { 0%, 100% { box-shadow: 0 0 10px rgba(255,0,0,0.5); } 50% { box-shadow: 0 0 18px rgba(255,0,0,0.8); } }
+        .balloon.gold { background: linear-gradient(135deg, #FFD700, #FFA500) !important; border: 3px solid #FF4444 !important; box-shadow: 0 0 12px rgba(255,215,0,0.8) !important; font-size: 20px !important; }
+        .balloon.star { background: linear-gradient(135deg, #FF69B4, #FF1493) !important; border: 3px solid #FFD700 !important; animation: starGlow 0.6s ease-in-out infinite; font-size: 24px !important; }
+        @keyframes starGlow { 0%, 100% { box-shadow: 0 0 10px rgba(255,105,180,0.6); } 50% { box-shadow: 0 0 20px rgba(255,105,180,1); } }
+        .balloon.freeze { background: linear-gradient(135deg, #00BFFF, #1E90FF) !important; border: 3px solid #fff !important; animation: freezeGlow 0.5s ease-in-out infinite; font-size: 24px !important; }
+        @keyframes freezeGlow { 0%, 100% { box-shadow: 0 0 10px rgba(0,191,255,0.6); } 50% { box-shadow: 0 0 18px rgba(0,191,255,1); } }
+        .balloon.multiplier { background: linear-gradient(135deg, #9400D3, #8A2BE2) !important; border: 3px solid #FFD700 !important; animation: multGlow 0.5s ease-in-out infinite; font-size: 20px !important; color: #FFD700 !important; }
+        @keyframes multGlow { 0%, 100% { box-shadow: 0 0 10px rgba(148,0,211,0.6); } 50% { box-shadow: 0 0 18px rgba(148,0,211,1); } }
+        
+        .rotating-board.frozen { animation: none !important; }
+        .frozen-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle, rgba(0,191,255,0.2) 0%, transparent 70%); pointer-events: none; z-index: 50; display: none; }
+        .frozen-overlay.active { display: block; animation: frozenPulse 1s ease-in-out infinite; }
+        @keyframes frozenPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.8; } }
+        
+        .dart-projectile { position: absolute; width: 50px; height: 10px; z-index: 200; pointer-events: none; }
+        .dart-projectile::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); border-top: 8px solid #E74C3C; border-bottom: 8px solid #E74C3C; border-right: 10px solid transparent; }
+        .dart-projectile .dart-body { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 22px; height: 7px; background: linear-gradient(180deg, #2C3E50 0%, #1a252f 50%, #2C3E50 100%); border-radius: 2px; }
+        .dart-projectile .dart-shaft { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); width: 10px; height: 4px; background: linear-gradient(180deg, #E74C3C, #c0392b); }
+        .dart-projectile::after { content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%); border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 12px solid #C0C0C0; }
+        
+        .timer-bar { position: absolute; top: 75px; left: 50%; transform: translateX(-50%); width: 280px; height: 18px; background: rgba(0,0,0,0.7); border: 2px solid #FFD700; border-radius: 10px; overflow: hidden; z-index: 100; display: none; }
+        .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #e63946, #FFD700, #32CD32); transition: width 0.1s linear; }
+        .timer-bar.active { display: block; }
+        
+        /* Capybara Dart Holder */
+        .capybara-dart-holder {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 150;
+        }
+        
+        .capybara-holder-img {
+            width: 100px;
+            height: auto;
+            animation: capybaraHolderBounce 2s ease-in-out infinite;
+            filter: drop-shadow(3px 3px 5px rgba(0,0,0,0.5));
+            cursor: pointer;
+        }
+        
+        @keyframes capybaraHolderBounce {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        
+        .capybara-holder-img.charging {
+            animation: capybaraCharging 0.2s ease-in-out infinite;
+        }
+        
+        @keyframes capybaraCharging {
+            0%, 100% { transform: scale(1) rotate(-3deg); }
+            50% { transform: scale(1.05) rotate(3deg); }
+        }
+        
+        .capybara-holder-img.throwing {
+            animation: capybaraThrowing 0.3s ease-out;
+        }
+        
+        @keyframes capybaraThrowing {
+            0% { transform: rotate(-15deg); }
+            50% { transform: rotate(20deg) translateY(-10px); }
+            100% { transform: rotate(0deg); }
+        }
+        
+        .dart-holder {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 5px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: 3px solid #FFD700;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        
+        .dart-icon {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, #E74C3C 0%, #C0392B 50%, #E74C3C 100%);
+            border-radius: 50%;
+            position: relative;
+            animation: dartIconBob 1s ease-in-out infinite;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5));
+            border: 2px solid #FFD700;
+        }
+        
+        .dart-icon::after {
+            content: '🎯';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+        }
+        
+        @keyframes dartIconBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        
+        .charge-instruction {
+            font-family: 'Fredoka One', cursive;
+            font-size: 12px;
+            color: #FFD700;
+            text-shadow: 1px 1px 2px #000;
+            margin-top: 5px;
+            animation: instructPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes instructPulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+        
+        .score-popup { position: absolute; font-family: 'Bangers', cursive; font-size: 28px; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.9); pointer-events: none; z-index: 300; animation: scoreFloat 0.8s ease-out forwards; }
+        .score-popup.negative { color: #FF0000; }
+        .score-popup.bonus { color: #FF69B4; font-size: 34px; }
+        @keyframes scoreFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -80px) scale(1.2); } }
+        
+        .explosion { position: absolute; border-radius: 50%; pointer-events: none; z-index: 150; }
+        .explosion.normal { width: 60px; height: 60px; background: radial-gradient(circle, #FFD700 0%, #FFA500 40%, transparent 70%); animation: explodeNormal 0.4s ease-out forwards; }
+        .explosion.bomb { width: 100px; height: 100px; background: radial-gradient(circle, #FFD700 0%, #FF4500 30%, #FF0000 60%, transparent 70%); animation: explodeBomb 0.5s ease-out forwards; }
+        .explosion.star { width: 150px; height: 150px; background: radial-gradient(circle, #FF69B4 0%, #FF1493 40%, transparent 70%); animation: explodeStar 0.6s ease-out forwards; }
+        @keyframes explodeNormal { 0% { transform: translate(-50%, -50%) scale(0); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+        @keyframes explodeBomb { 0% { transform: translate(-50%, -50%) scale(0); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2); opacity: 0; } }
+        @keyframes explodeStar { 0% { transform: translate(-50%, -50%) scale(0); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; } }
+        
+        .confetti { position: absolute; width: 8px; height: 8px; animation: confettiFall 2.5s linear forwards; z-index: 400; }
+        @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        
+        .particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; pointer-events: none; z-index: 300; animation: particleFly 0.5s ease-out forwards; }
+        @keyframes particleFly { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); } }
+        
+        .shake { animation: screenShake 0.3s ease; }
+        @keyframes screenShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+        
+        .game-over-screen { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #FFD700, #FFA500); border: 6px solid #8B4513; border-radius: 20px; padding: 25px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.7); z-index: 500; min-width: 320px; }
+        .game-over-screen.active { display: block; animation: gameOverAppear 0.5s ease; }
+        @keyframes gameOverAppear { 0% { transform: translate(-50%, -50%) scale(0); } 100% { transform: translate(-50%, -50%) scale(1); } }
+        .game-over-title { font-family: 'Bangers', cursive; font-size: 40px; color: #e63946; text-shadow: 3px 3px 0 #000; margin-bottom: 10px; }
+        .final-score { font-family: 'Londrina Solid', cursive; font-size: 28px; color: #8B4513; margin-bottom: 8px; }
+        .stats-row { font-family: 'Fredoka One', cursive; font-size: 14px; color: #654321; margin: 4px 0; }
+        .prize-won { font-family: 'Fredoka One', cursive; font-size: 18px; color: #FF1493; margin: 12px 0; }
+        .replay-button { padding: 10px 28px; font-family: 'Bangers', cursive; font-size: 24px; border: 4px solid #8B4513; border-radius: 10px; background: linear-gradient(135deg, #e63946, #FF1493); color: #FFFF00; cursor: pointer; box-shadow: 0 4px 0 #8B0000; margin: 4px; }
+        .replay-button:hover { transform: translateY(-2px); }
+        
+        .game-legend { position: absolute; right: 80px; top: 95px; background: rgba(0,0,0,0.8); border: 2px solid #FFD700; border-radius: 8px; padding: 8px; z-index: 100; font-size: 10px; }
+        .legend-title { font-family: 'Bangers', cursive; font-size: 12px; color: #FFD700; text-align: center; margin-bottom: 4px; }
+        .legend-item { display: flex; align-items: center; gap: 4px; margin: 3px 0; font-family: 'Fredoka One', cursive; color: #FFF; }
+        .legend-icon { width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 7px; }
+        .legend-icon.normal { background: linear-gradient(135deg, #4ECDC4, #44b3ab); }
+        .legend-icon.gold { background: linear-gradient(135deg, #FFD700, #FFA500); border: 1px solid #FF4444; }
+        .legend-icon.star { background: linear-gradient(135deg, #FF69B4, #FF1493); }
+        .legend-icon.freeze { background: linear-gradient(135deg, #00BFFF, #1E90FF); }
+        .legend-icon.multiplier { background: linear-gradient(135deg, #9400D3, #8A2BE2); }
+        .legend-icon.bomb { background: linear-gradient(135deg, #1a1a1a, #3a3a3a); border: 1px solid #FF0000; }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="main-menu" id="mainMenu">
+            <div class="carnival-stripe"></div>
+            <div class="title-container">
+                <div class="title">DART LEGACY</div>
+                <div class="subtitle" id="menuSubtitle">Aim. Pop. Win. Celebrate!</div>
+                <div class="version-tag">⭐ ULTIMATE EDITION ⭐</div>
+            </div>
+            
+            <!-- Language Selector -->
+            <div class="language-selector">
+                <button class="lang-btn active" id="langEn" onclick="setLanguage('en')">🇺🇸 English</button>
+                <button class="lang-btn" id="langZh" onclick="setLanguage('zh')">🇹🇼 中文</button>
+            </div>
+            
+            <!-- Mode Cards -->
+            <div class="mode-cards-container">
+                <div class="mode-card active" data-mode="classic" onclick="selectMode('classic')">
+                    <!-- Animated Scene: Bear throwing dart at target -->
+                    <div class="mode-scene">
+                        <div class="scene-ground"></div>
+                        <div class="scene-char bear">🐻</div>
+                        <div class="scene-item dart">🎯</div>
+                        <div class="scene-item target">🎯</div>
+                        <div class="scene-item balloon" style="left: 50%; top: 35%;">🎈</div>
+                        <div class="scene-item balloon" style="left: 62%; top: 45%; animation-delay: 0.5s;">🎈</div>
+                        <div class="scene-item pop" style="right: 15px; top: 25px;">💥</div>
+                    </div>
+                    <div class="mode-title" id="classicTitle">CLASSIC</div>
+                    <div class="mode-subtitle" id="classicSub">The Original Experience</div>
+                    <ul class="mode-features">
+                        <li id="classicF1">25 Darts</li>
+                        <li id="classicF2">100 Balloons</li>
+                        <li id="classicF3">All Power-ups</li>
+                    </ul>
+                    <div class="mode-price">
+                        <span class="coin">💵</span>
+                        <span class="amount" id="classicPrice">NT$ 25</span>
+                    </div>
+                    <button class="tutorial-btn" onclick="event.stopPropagation(); showTutorial('classic')">❓</button>
+                </div>
+                
+                <div class="mode-card" data-mode="timeToAttack" onclick="selectMode('timeToAttack')">
+                    <!-- Animated Scene: Time + Survival combined -->
+                    <div class="mode-scene">
+                        <div class="scene-ground"></div>
+                        <div class="scene-item heart h1">❤️</div>
+                        <div class="scene-item heart h2">❤️</div>
+                        <div class="scene-item heart h3">❤️</div>
+                        <div class="scene-char mouse">🐹</div>
+                        <div class="scene-item clock">⏱️</div>
+                        <div class="scene-item bomb b1">💣</div>
+                        <div class="scene-item bomb b2">💣</div>
+                        <div class="scene-item speed-lines" style="left: 5%; top: 50%;">→→→</div>
+                    </div>
+                    <div class="mode-title" id="timeToAttackTitle">TIME TO ATTACK</div>
+                    <div class="mode-subtitle" id="timeToAttackSub">60s + 3 Lives + Bombs!</div>
+                    <ul class="mode-features">
+                        <li id="timeToAttackF1">60 Seconds</li>
+                        <li id="timeToAttackF2">3 Lives</li>
+                        <li id="timeToAttackF3">Many Bombs!</li>
+                    </ul>
+                    <div class="mode-price">
+                        <span class="coin">💵</span>
+                        <span class="amount" id="timeToAttackPrice">NT$ 35</span>
+                    </div>
+                    <button class="tutorial-btn" onclick="event.stopPropagation(); showTutorial('timeToAttack')">❓</button>
+                </div>
+                
+                <div class="mode-card vs-card" data-mode="versus" onclick="selectMode('versus')">
+                    <div class="mode-badge" style="background: #FF1493;">HOT</div>
+                    <!-- Animated Scene: Bear vs Rabbit battle -->
+                    <div class="mode-scene">
+                        <div class="scene-ground"></div>
+                        <div class="scene-char bear">🐻</div>
+                        <div class="scene-char rabbit">🐰</div>
+                        <div class="scene-item vs-text">VS</div>
+                        <div class="scene-item lightning l1">⚡</div>
+                        <div class="scene-item lightning l2">⚡</div>
+                        <div class="scene-item fire" style="left: 25%; bottom: 20px;">🔥</div>
+                        <div class="scene-item fire" style="right: 25%; bottom: 20px; animation-delay: 0.15s;">🔥</div>
+                    </div>
+                    <div class="mode-title" id="vsTitle">VS MODE</div>
+                    <div class="mode-subtitle" id="vsSub">Player vs Player</div>
+                    <ul class="mode-features">
+                        <li id="vsF1">2 Players</li>
+                        <li id="vsF2">Take Turns</li>
+                        <li id="vsF3">15 Darts Each</li>
+                    </ul>
+                    <div class="mode-price">
+                        <span class="coin">💵</span>
+                        <span class="amount" id="vsPrice">NT$ 50</span>
+                    </div>
+                    <button class="tutorial-btn" onclick="event.stopPropagation(); showTutorial('versus')">❓</button>
+                </div>
+            </div>
+            
+            <!-- Prize Meter -->
+            <div class="menu-prize-meter">
+                <div class="prize-meter-title" id="prizeTitle">🏆 PRIZE TIERS 🏆</div>
+                <div class="prize-tier grand">
+                    <div class="prize-tier-icon">👑</div>
+                    <div class="prize-tier-info">
+                        <div class="prize-tier-name" id="prizeName1">GRAND CHAMPION</div>
+                        <div class="prize-tier-points" id="prizePoints1">1000+ Points</div>
+                        <div class="prize-tier-reward" id="prizeReward1">🎁 Giant Teddy Bear + VIP Pass</div>
+                    </div>
+                </div>
+                <div class="prize-tier">
+                    <div class="prize-tier-icon">🥇</div>
+                    <div class="prize-tier-info">
+                        <div class="prize-tier-name" id="prizeName2">GOLD WINNER</div>
+                        <div class="prize-tier-points" id="prizePoints2">500+ Points</div>
+                        <div class="prize-tier-reward" id="prizeReward2">🧸 Large Stuffed Animal</div>
+                    </div>
+                </div>
+                <div class="prize-tier">
+                    <div class="prize-tier-icon">🥈</div>
+                    <div class="prize-tier-info">
+                        <div class="prize-tier-name" id="prizeName3">SILVER STAR</div>
+                        <div class="prize-tier-points" id="prizePoints3">250+ Points</div>
+                        <div class="prize-tier-reward" id="prizeReward3">🎪 Medium Plush Toy</div>
+                    </div>
+                </div>
+                <div class="prize-tier">
+                    <div class="prize-tier-icon">🥉</div>
+                    <div class="prize-tier-info">
+                        <div class="prize-tier-name" id="prizeName4">BRONZE PLAYER</div>
+                        <div class="prize-tier-points" id="prizePoints4">100+ Points</div>
+                        <div class="prize-tier-reward" id="prizeReward4">🎈 Small Prize + Candy</div>
+                    </div>
+                </div>
+                <div class="prize-tier">
+                    <div class="prize-tier-icon">🎯</div>
+                    <div class="prize-tier-info">
+                        <div class="prize-tier-name" id="prizeName5">PARTICIPANT</div>
+                        <div class="prize-tier-points" id="prizePoints5">0+ Points</div>
+                        <div class="prize-tier-reward" id="prizeReward5">🍭 Consolation Candy</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="start-button" onclick="startGame()" id="startBtn">PLAY!</button>
+        </div>
+        
+        <!-- Tutorial Modal -->
+        <div class="tutorial-modal" id="tutorialModal">
+            <div class="tutorial-content">
+                <button class="tutorial-close" onclick="closeTutorial()"><img src="cancel-btn.png" alt="Close"></button>
+                
+                <!-- Animated Video Tutorial Scene -->
+                <div class="tutorial-scene" id="tutorialScene">
+                    <div class="video-tutorial" id="videoTutorial">
+                        <!-- Clouds -->
+                        <div class="tut-cloud" style="top: 10%; animation-delay: 0s;">☁️</div>
+                        <div class="tut-cloud" style="top: 5%; animation-delay: 5s;">☁️</div>
+                        <div class="tut-cloud" style="top: 15%; animation-delay: 10s;">☁️</div>
+                        
+                        <!-- Ground -->
+                        <div class="tut-ground"></div>
+                        <div class="tut-grass" style="left: 5%;">🌿</div>
+                        <div class="tut-grass" style="left: 25%;">🌱</div>
+                        <div class="tut-grass" style="left: 45%;">🌿</div>
+                        <div class="tut-grass" style="left: 65%;">🌱</div>
+                        <div class="tut-grass" style="left: 85%;">🌿</div>
+                        
+                        <!-- Carnival Booth with Dartboard -->
+                        <div class="tut-booth">
+                            <div class="tut-dartboard" id="tutDartboard">
+                                <!-- Balloons will be added here -->
+                            </div>
+                        </div>
+                        
+                        <!-- Balloons on dartboard -->
+                        <div class="tut-balloon" id="balloon1" style="right: 13%; top: 115px;">🎈</div>
+                        <div class="tut-balloon" id="balloon2" style="right: 18%; top: 140px;">🟡</div>
+                        <div class="tut-balloon" id="balloon3" style="right: 8%; top: 150px;">🔵</div>
+                        <div class="tut-balloon" id="balloon4" style="right: 15%; top: 170px;">🟢</div>
+                        
+                        <!-- Capybara Character with Balloons -->
+                        <img src="capybara-balloon.png" alt="Capybara with Balloons" class="tut-capybara" id="tutCapybara">
+                        
+                        <!-- Sparkle effects -->
+                        <div class="capybara-sparkle" id="sparkle1" style="left: 18%; bottom: 180px;">✨</div>
+                        <div class="capybara-sparkle" id="sparkle2" style="left: 8%; bottom: 150px;">⭐</div>
+                        <div class="capybara-sparkle" id="sparkle3" style="left: 22%; bottom: 200px;">💫</div>
+                        <div class="capybara-sparkle" id="sparkle4" style="left: 5%; bottom: 170px;">🌟</div>
+                        
+                        <!-- Hand/Pointer -->
+                        <div class="tut-hand" id="tutHand" style="left: 28%; bottom: 180px; opacity: 0;">👆</div>
+                        
+                        <!-- Cursor -->
+                        <div class="tut-cursor" id="tutCursor" style="left: 30%; top: 50%; opacity: 0;">🎯</div>
+                        
+                        <!-- Power Bar -->
+                        <div class="tut-powerbar" id="tutPowerbar">
+                            <div class="fill" id="tutPowerFill"></div>
+                        </div>
+                        
+                        <!-- Flying Dart -->
+                        <div class="tut-dart" id="tutDart">🎯</div>
+                        
+                        <!-- Pop Effect -->
+                        <div class="tut-pop" id="tutPop">💥</div>
+                        
+                        <!-- Score Popup -->
+                        <div class="tut-score-popup" id="tutScorePopup">+15</div>
+                        
+                        <!-- Speech Bubble -->
+                        <div class="tut-bubble" id="tutBubble" style="left: 10%; top: 30px;"></div>
+                        
+                        <!-- Step Indicator -->
+                        <div class="tut-step-indicator" id="stepIndicator">
+                            <div class="step-dot" data-step="1"></div>
+                            <div class="step-dot" data-step="2"></div>
+                            <div class="step-dot" data-step="3"></div>
+                            <div class="step-dot" data-step="4"></div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div class="tut-progress" id="tutProgress" style="width: 0%;"></div>
+                        
+                        <!-- Replay Button -->
+                        <button class="tut-replay" onclick="replayTutorial()" title="Replay">🔄</button>
+                        
+                        <!-- Confetti (hidden, shown on celebration) -->
+                        <div class="tut-confetti" id="confetti1">🎉</div>
+                        <div class="tut-confetti" id="confetti2">🎊</div>
+                        <div class="tut-confetti" id="confetti3">⭐</div>
+                        <div class="tut-confetti" id="confetti4">✨</div>
+                    </div>
+                </div>
+                
+                <!-- Tutorial Panel - Simplified -->
+                <div class="tutorial-panel">
+                    <div class="tutorial-title" id="tutTitle">🎯 WATCH & LEARN 🎯</div>
+                    
+                    <!-- Current Step Display -->
+                    <div class="current-step-display" id="currentStepDisplay" style="
+                        background: linear-gradient(135deg, rgba(78,205,196,0.3), rgba(255,215,0,0.3));
+                        border: 3px solid #FFD700;
+                        border-radius: 15px;
+                        padding: 20px;
+                        text-align: center;
+                        margin-bottom: 15px;
+                    ">
+                        <div id="stepIcon" style="font-size: 50px; margin-bottom: 10px;">👆</div>
+                        <div id="stepTitle" style="font-family: 'Bangers', cursive; font-size: 24px; color: #FFD700; text-shadow: 2px 2px 0 #000;">STEP 1: AIM</div>
+                        <div id="stepDesc" style="font-family: 'Fredoka One', cursive; font-size: 14px; color: #fff; margin-top: 8px;">Move your cursor to aim at the balloons!</div>
+                    </div>
+                    
+                    <button class="tutorial-start" onclick="closeTutorial(); startGame();" id="tutStartBtn">
+                        🎮 I'M READY! LET'S PLAY! 🎮
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-screen" id="gameScreen">
+            <!-- Back to Menu Button -->
+            <button class="back-to-menu" id="backToMenuBtn" title="Back to Menu">
+                <img src="cancel-btn.png" alt="Back">
+            </button>
+            
+            <!-- Music Toggle -->
+            <button class="music-toggle" id="musicToggle" onclick="toggleMusic()" title="Toggle Music">🎵</button>
+            
+            <div class="carnival-bg"></div>
+            <div class="tent-top"></div>
+            <div class="string-lights" id="stringLights"></div>
+            <div class="prize-display left" id="leftPrizes"></div>
+            <div class="prize-display right" id="rightPrizes"></div>
+            <div id="bgBalloons"></div>
+            <div class="toy-shelf" id="toyShelf"></div>
+            
+            <div class="timer-bar" id="timerBar"><div class="timer-fill" id="timerFill"></div></div>
+            
+            <!-- Normal HUD -->
+            <div class="game-hud" id="normalHud">
+                <div class="hud-left">
+                    <div class="hud-item">🎯 <span id="scoreLabelHud">SCORE</span>: <span id="scoreValue">0</span></div>
+                    <div class="hud-item" id="livesDisplay" style="display:none;">❤️ <span id="livesLabelHud">LIVES</span>: <span id="livesValue">3</span></div>
+                </div>
+                <div class="hud-right">
+                    <div class="hud-item" id="comboDisplay">🔥 COMBO: <span id="comboValue">x1</span></div>
+                    <div class="hud-item">⭐ <span id="bestLabelHud">BEST</span>: <span id="bestCombo">x1</span></div>
+                </div>
+            </div>
+            
+            <!-- VS HUD -->
+            <div class="vs-hud" id="vsHud" style="display: none;">
+                <div class="player-hud p1">
+                    <div class="player-name" id="p1Name">PLAYER 1</div>
+                    <div class="player-score" id="p1Score">0</div>
+                    <div class="player-turn" id="p1Turn">YOUR TURN</div>
+                </div>
+                <div class="player-hud p2">
+                    <div class="player-name" id="p2Name">PLAYER 2</div>
+                    <div class="player-score" id="p2Score">0</div>
+                    <div class="player-turn" id="p2Turn">YOUR TURN</div>
+                </div>
+            </div>
+            
+            <div class="combo-display" id="bigCombo">COMBO x5!</div>
+            
+            <div class="game-legend">
+                <div class="legend-title" id="legendTitle">BALLOONS</div>
+                <div class="legend-item"><div class="legend-icon normal"></div> +5/10/15</div>
+                <div class="legend-item"><div class="legend-icon gold">20</div> +20</div>
+                <div class="legend-item"><div class="legend-icon star">⭐</div> Chain!</div>
+                <div class="legend-item"><div class="legend-icon freeze">❄</div> Freeze</div>
+                <div class="legend-item"><div class="legend-icon multiplier">2x</div> Multi</div>
+                <div class="legend-item"><div class="legend-icon bomb">💣</div> -30</div>
+            </div>
+            
+            <div class="dartboard-area" id="dartboardArea">
+                <div class="rotating-board" id="rotatingBoard">
+                    <div class="dartboard-center"></div>
+                    <div id="balloonContainer"></div>
+                </div>
+                <div class="frozen-overlay" id="frozenOverlay"></div>
+            </div>
+            
+            <div class="power-label" id="powerLabel">HOLD TO CHARGE</div>
+            <div class="power-meter"><div class="power-fill" id="powerFill"></div></div>
+            
+            <div class="crosshair" id="crosshair"><div class="crosshair-circle"></div></div>
+            
+            <!-- Capybara Dart Holder -->
+            <div class="capybara-dart-holder">
+                <div class="dart-holder" id="dartHolder">
+                    <!-- Darts will be added here by JS -->
+                </div>
+                <img src="capybara-balloon.png" alt="Capybara" class="capybara-holder-img" id="capybaraHolder">
+                <div class="charge-instruction" id="chargeInstruction">🖱️ HOLD TO CHARGE</div>
+            </div>
+            
+            <div class="game-over-screen" id="gameOverScreen">
+                <div class="game-over-title" id="gameOverTitle">GAME OVER!</div>
+                <div class="final-score"><span id="finalScoreLabel">SCORE</span>: <span id="finalScore">0</span></div>
+                <div class="stats-row">🎯 <span id="statsPoppedLabel">Popped</span>: <span id="statsPopped">0</span></div>
+                <div class="stats-row">🔥 <span id="statsBestLabel">Best Combo</span>: <span id="statsBestCombo">x1</span></div>
+                <div class="stats-row">💥 <span id="statsAccLabel">Accuracy</span>: <span id="statsAccuracy">0%</span></div>
+                <div class="prize-won" id="prizeWon">🏆 Prize: NONE</div>
+                <button class="replay-button" onclick="restartGame()" id="againBtn">🔄 AGAIN</button>
+                <button class="replay-button" onclick="goToMenu()" id="menuBtn">🏠 MENU</button>
+            </div>
+        </div>
+        
+        <div class="watermark">J.M.O 2025 - Ultimate Edition</div>
+    </div>
+    
+    <script>
+        // Translations
+        const translations = {
+            en: {
+                subtitle: 'Aim. Pop. Win. Celebrate!',
+                classicTitle: 'CLASSIC', classicSub: 'The Original Experience',
+                classicF1: '25 Darts', classicF2: '100 Balloons', classicF3: 'All Power-ups', classicPrice: 'NT$ 25',
+                timeTitle: 'TIME ATTACK', timeSub: 'Race Against Time',
+                timeF1: '90 Seconds', timeF2: 'Unlimited Darts', timeF3: 'Speed Bonus', timePrice: 'NT$ 30',
+                survivalTitle: 'SURVIVAL', survivalSub: "Don't Hit Bombs!",
+                survivalF1: '3 Lives', survivalF2: 'Unlimited Darts', survivalF3: 'High Risk Rewards', survivalPrice: 'NT$ 35',
+                vsTitle: 'VS MODE', vsSub: 'Player vs Player',
+                vsF1: '2 Players', vsF2: 'Take Turns', vsF3: '15 Darts Each', vsPrice: 'NT$ 50',
+                prizeTitle: '🏆 PRIZE TIERS 🏆',
+                prizeName1: 'GRAND CHAMPION', prizePoints1: '1000+ Points', prizeReward1: '🎁 Giant Teddy Bear + VIP Pass',
+                prizeName2: 'GOLD WINNER', prizePoints2: '500+ Points', prizeReward2: '🧸 Large Stuffed Animal',
+                prizeName3: 'SILVER STAR', prizePoints3: '250+ Points', prizeReward3: '🎪 Medium Plush Toy',
+                prizeName4: 'BRONZE PLAYER', prizePoints4: '100+ Points', prizeReward4: '🎈 Small Prize + Candy',
+                prizeName5: 'PARTICIPANT', prizePoints5: '0+ Points', prizeReward5: '🍭 Consolation Candy',
+                startBtn: 'PLAY!', badgeFree: 'FREE',
+                scoreLabelHud: 'SCORE', dartsLabelHud: 'DARTS', bestLabelHud: 'BEST',
+                powerLabel: 'HOLD TO CHARGE', legendTitle: 'BALLOONS',
+                p1Name: 'PLAYER 1', p2Name: 'PLAYER 2',
+                gameOverTitle: 'GAME OVER!', finalScoreLabel: 'SCORE',
+                statsPoppedLabel: 'Popped', statsBestLabel: 'Best Combo', statsAccLabel: 'Accuracy',
+                againBtn: '🔄 AGAIN', menuBtn: '🏠 MENU',
+                p1Wins: '🎉 PLAYER 1 WINS!', p2Wins: '🎉 PLAYER 2 WINS!', tie: "🤝 IT'S A TIE!"
+            },
+            zh: {
+                subtitle: '瞄準。爆破。獲勝。慶祝！',
+                classicTitle: '經典模式', classicSub: '原始體驗',
+                classicF1: '25 飛鏢', classicF2: '100 氣球', classicF3: '所有道具', classicPrice: 'NT$ 25',
+                timeTitle: '限時挑戰', timeSub: '與時間賽跑',
+                timeF1: '90 秒', timeF2: '無限飛鏢', timeF3: '速度獎勵', timePrice: 'NT$ 30',
+                survivalTitle: '生存模式', survivalSub: '別碰炸彈！',
+                survivalF1: '3 條命', survivalF2: '無限飛鏢', survivalF3: '高風險獎勵', survivalPrice: 'NT$ 35',
+                vsTitle: '對戰模式', vsSub: '玩家對玩家',
+                vsF1: '2 位玩家', vsF2: '輪流進行', vsF3: '每人15飛鏢', vsPrice: 'NT$ 50',
+                prizeTitle: '🏆 獎品等級 🏆',
+                prizeName1: '超級冠軍', prizePoints1: '1000+ 分', prizeReward1: '🎁 巨型泰迪熊 + VIP通行證',
+                prizeName2: '金牌得主', prizePoints2: '500+ 分', prizeReward2: '🧸 大型絨毛玩具',
+                prizeName3: '銀星選手', prizePoints3: '250+ 分', prizeReward3: '🎪 中型絨毛玩具',
+                prizeName4: '銅牌玩家', prizePoints4: '100+ 分', prizeReward4: '🎈 小獎品 + 糖果',
+                prizeName5: '參與獎', prizePoints5: '0+ 分', prizeReward5: '🍭 安慰糖果',
+                startBtn: '開始！', badgeFree: '免費',
+                scoreLabelHud: '得分', dartsLabelHud: '飛鏢', bestLabelHud: '最佳',
+                powerLabel: '按住蓄力', legendTitle: '氣球說明',
+                p1Name: '玩家 1', p2Name: '玩家 2',
+                gameOverTitle: '遊戲結束！', finalScoreLabel: '得分',
+                statsPoppedLabel: '爆破數', statsBestLabel: '最佳連擊', statsAccLabel: '命中率',
+                againBtn: '🔄 再玩', menuBtn: '🏠 選單',
+                p1Wins: '🎉 玩家1獲勝！', p2Wins: '🎉 玩家2獲勝！', tie: '🤝 平手！'
+            }
+        };
+        
+        let currentLang = 'en';
+        
+        // Tutorial Animation Controller
+        let tutorialAnimationId = null;
+        let currentTutStep = 0;
+        
+        const tutorialSteps = {
+            classic: {
+                en: [
+                    { icon: '👆', title: 'STEP 1: AIM', desc: 'Move your cursor to aim at the balloons!' },
+                    { icon: '💪', title: 'STEP 2: CHARGE', desc: 'Hold mouse button to charge power!' },
+                    { icon: '🎯', title: 'STEP 3: THROW', desc: 'Release to throw the dart!' },
+                    { icon: '🎉', title: 'STEP 4: SCORE!', desc: 'Pop balloons and earn points!' }
+                ],
+                zh: [
+                    { icon: '👆', title: '第1步：瞄準', desc: '移動游標瞄準氣球！' },
+                    { icon: '💪', title: '第2步：蓄力', desc: '按住滑鼠按鈕蓄力！' },
+                    { icon: '🎯', title: '第3步：投擲', desc: '放開按鈕投擲飛鏢！' },
+                    { icon: '🎉', title: '第4步：得分！', desc: '爆破氣球獲得分數！' }
+                ]
+            },
+            timeToAttack: {
+                en: [
+                    { icon: '⏱️', title: 'STEP 1: 60 SECONDS', desc: 'Race against the clock!' },
+                    { icon: '❤️', title: 'STEP 2: 3 LIVES', desc: 'Don\'t hit bombs! You have 3 lives!' },
+                    { icon: '💣', title: 'STEP 3: MANY BOMBS!', desc: 'Watch out for all the bombs!' },
+                    { icon: '🏆', title: 'STEP 4: SURVIVE & SCORE!', desc: 'Get high score before time runs out!' }
+                ],
+                zh: [
+                    { icon: '⏱️', title: '第1步：60秒', desc: '與時間賽跑！' },
+                    { icon: '❤️', title: '第2步：3條命', desc: '不要碰炸彈！你有3條命！' },
+                    { icon: '💣', title: '第3步：很多炸彈！', desc: '注意所有的炸彈！' },
+                    { icon: '🏆', title: '第4步：生存並得分！', desc: '在時間結束前獲得高分！' }
+                ]
+            },
+            versus: {
+                en: [
+                    { icon: '👥', title: 'STEP 1: TWO PLAYERS', desc: 'Challenge your friend!' },
+                    { icon: '🔄', title: 'STEP 2: TAKE TURNS', desc: 'Player 1 then Player 2!' },
+                    { icon: '🎯', title: 'STEP 3: 15 DARTS', desc: 'Each player gets 15 darts!' },
+                    { icon: '🏆', title: 'STEP 4: WIN!', desc: 'Highest score wins!' }
+                ],
+                zh: [
+                    { icon: '👥', title: '第1步：兩位玩家', desc: '挑戰你的朋友！' },
+                    { icon: '🔄', title: '第2步：輪流', desc: '玩家1然後玩家2！' },
+                    { icon: '🎯', title: '第3步：15支飛鏢', desc: '每位玩家有15支飛鏢！' },
+                    { icon: '🏆', title: '第4步：獲勝！', desc: '最高分獲勝！' }
+                ]
+            }
+        };
+        
+        let currentTutorialMode = 'classic';
+        
+        function showTutorial(mode) {
+            currentTutorialMode = mode;
+            currentTutStep = 0;
+            
+            // Select this mode
+            selectMode(mode);
+            
+            // Update title based on mode
+            const titles = {
+                classic: { en: '🎯 CLASSIC MODE 🎯', zh: '🎯 經典模式 🎯' },
+                timeToAttack: { en: '⏱️💀 TIME TO ATTACK ⏱️💀', zh: '⏱️💀 極限挑戰 ⏱️💀' },
+                versus: { en: '⚔️ VS MODE ⚔️', zh: '⚔️ 對戰模式 ⚔️' }
+            };
+            document.getElementById('tutTitle').textContent = titles[mode][currentLang];
+            
+            // Update start button
+            const startBtns = {
+                classic: { en: "🎮 I'M READY! LET'S PLAY! 🎮", zh: '🎮 我準備好了！開始！🎮' },
+                timeToAttack: { en: '⏱️💀 START THE CHALLENGE! ⏱️💀', zh: '⏱️💀 開始挑戰！⏱️💀' },
+                versus: { en: '⚔️ START BATTLE! ⚔️', zh: '⚔️ 開始對戰！⚔️' }
+            };
+            document.getElementById('tutStartBtn').textContent = startBtns[mode][currentLang];
+            
+            // Reset animation elements
+            resetTutorialElements();
+            
+            // Show modal
+            document.getElementById('tutorialModal').classList.add('active');
+            
+            // Start animation after a short delay
+            setTimeout(() => {
+                playTutorialAnimation();
+            }, 500);
+        }
+        
+        function resetTutorialElements() {
+            // Reset all animation elements to initial state
+            const cursor = document.getElementById('tutCursor');
+            const powerbar = document.getElementById('tutPowerbar');
+            const powerFill = document.getElementById('tutPowerFill');
+            const dart = document.getElementById('tutDart');
+            const pop = document.getElementById('tutPop');
+            const scorePopup = document.getElementById('tutScorePopup');
+            const bubble = document.getElementById('tutBubble');
+            const capybara = document.getElementById('tutCapybara');
+            const balloons = ['balloon1', 'balloon2', 'balloon3', 'balloon4'];
+            
+            cursor.style.opacity = '0';
+            cursor.style.left = '30%';
+            cursor.style.top = '50%';
+            
+            powerbar.style.opacity = '0';
+            powerFill.style.width = '0%';
+            
+            dart.style.opacity = '0';
+            dart.style.left = '25%';
+            dart.style.top = '55%';
+            
+            pop.style.opacity = '0';
+            pop.style.transform = 'scale(0)';
+            
+            scorePopup.style.opacity = '0';
+            
+            bubble.style.opacity = '0';
+            bubble.style.transform = 'scale(0)';
+            
+            // Reset capybara to floating animation
+            capybara.className = 'tut-capybara';
+            
+            // Reset sparkles
+            for (let i = 1; i <= 4; i++) {
+                const sparkle = document.getElementById('sparkle' + i);
+                if (sparkle) sparkle.classList.remove('active');
+            }
+            
+            // Reset balloons
+            balloons.forEach(id => {
+                const balloon = document.getElementById(id);
+                if (balloon) {
+                    balloon.style.opacity = '1';
+                    balloon.style.transform = 'scale(1)';
+                }
+            });
+            
+            // Reset step dots
+            document.querySelectorAll('.step-dot').forEach(dot => {
+                dot.classList.remove('active', 'completed');
+            });
+            
+            // Reset progress
+            document.getElementById('tutProgress').style.width = '0%';
+            
+            // Clear any existing animation
+            if (tutorialAnimationId) {
+                clearTimeout(tutorialAnimationId);
+            }
+        }
+        
+        function playTutorialAnimation() {
+            const steps = tutorialSteps[currentTutorialMode][currentLang];
+            
+            // Animation sequence
+            animateStep1(); // Aim
+            
+            function animateStep1() {
+                currentTutStep = 0;
+                updateStepDisplay(steps[0]);
+                updateStepIndicator(1);
+                document.getElementById('tutProgress').style.width = '25%';
+                
+                const cursor = document.getElementById('tutCursor');
+                const capybara = document.getElementById('tutCapybara');
+                const bubble = document.getElementById('tutBubble');
+                
+                // Show cursor and animate movement
+                cursor.style.opacity = '1';
+                cursor.style.transition = 'all 1.5s ease-in-out';
+                
+                // Capybara pointing animation
+                capybara.className = 'tut-capybara pointing';
+                
+                // Move cursor to target
+                setTimeout(() => {
+                    cursor.style.left = '82%';
+                    cursor.style.top = '42%';
+                }, 100);
+                
+                // Show speech bubble
+                bubble.textContent = currentLang === 'en' ? 'Aim here! 👀' : '瞄這裡！👀';
+                bubble.style.left = '50%';
+                bubble.style.top = '20px';
+                setTimeout(() => {
+                    bubble.style.opacity = '1';
+                    bubble.style.transform = 'scale(1)';
+                }, 500);
+                
+                tutorialAnimationId = setTimeout(animateStep2, 2500);
+            }
+            
+            function animateStep2() {
+                currentTutStep = 1;
+                updateStepDisplay(steps[1]);
+                updateStepIndicator(2);
+                document.getElementById('tutProgress').style.width = '50%';
+                
+                const powerbar = document.getElementById('tutPowerbar');
+                const powerFill = document.getElementById('tutPowerFill');
+                const capybara = document.getElementById('tutCapybara');
+                const bubble = document.getElementById('tutBubble');
+                const cursor = document.getElementById('tutCursor');
+                
+                // Hide bubble
+                bubble.style.opacity = '0';
+                bubble.style.transform = 'scale(0)';
+                
+                // Show power bar
+                powerbar.style.opacity = '1';
+                
+                // Cursor shows click
+                cursor.textContent = '👇';
+                
+                // Animate power charging
+                let power = 0;
+                const chargeInterval = setInterval(() => {
+                    power += 2;
+                    powerFill.style.width = power + '%';
+                    if (power >= 80) {
+                        clearInterval(chargeInterval);
+                    }
+                }, 30);
+                
+                // Capybara charging animation
+                capybara.className = 'tut-capybara charging';
+                
+                // Show charging bubble
+                setTimeout(() => {
+                    bubble.textContent = currentLang === 'en' ? 'Charging... 💪' : '蓄力中... 💪';
+                    bubble.style.opacity = '1';
+                    bubble.style.transform = 'scale(1)';
+                }, 300);
+                
+                tutorialAnimationId = setTimeout(animateStep3, 2500);
+            }
+            
+            function animateStep3() {
+                currentTutStep = 2;
+                updateStepDisplay(steps[2]);
+                updateStepIndicator(3);
+                document.getElementById('tutProgress').style.width = '75%';
+                
+                const dart = document.getElementById('tutDart');
+                const cursor = document.getElementById('tutCursor');
+                const capybara = document.getElementById('tutCapybara');
+                const bubble = document.getElementById('tutBubble');
+                const powerbar = document.getElementById('tutPowerbar');
+                
+                // Hide bubble and power bar
+                bubble.style.opacity = '0';
+                powerbar.style.opacity = '0';
+                
+                // Cursor releases
+                cursor.textContent = '👆';
+                cursor.style.opacity = '0';
+                
+                // Capybara throwing animation
+                capybara.className = 'tut-capybara throwing';
+                
+                // Dart flies!
+                dart.style.opacity = '1';
+                dart.style.left = '25%';
+                dart.style.top = '55%';
+                dart.style.transition = 'all 0.6s ease-out';
+                
+                setTimeout(() => {
+                    dart.style.left = '83%';
+                    dart.style.top = '38%';
+                }, 100);
+                
+                tutorialAnimationId = setTimeout(animateStep4, 1500);
+            }
+            
+            function animateStep4() {
+                currentTutStep = 3;
+                updateStepDisplay(steps[3]);
+                updateStepIndicator(4);
+                document.getElementById('tutProgress').style.width = '100%';
+                
+                const dart = document.getElementById('tutDart');
+                const pop = document.getElementById('tutPop');
+                const scorePopup = document.getElementById('tutScorePopup');
+                const balloon1 = document.getElementById('balloon1');
+                const capybara = document.getElementById('tutCapybara');
+                const bubble = document.getElementById('tutBubble');
+                
+                // Hide dart
+                dart.style.opacity = '0';
+                
+                // Pop balloon
+                balloon1.style.animation = 'balloonPop 0.4s ease-out forwards';
+                
+                // Show pop effect
+                pop.style.left = '85%';
+                pop.style.top = '35%';
+                pop.style.opacity = '1';
+                pop.style.animation = 'popExpand 0.5s ease-out forwards';
+                
+                // Show score
+                setTimeout(() => {
+                    scorePopup.style.left = '85%';
+                    scorePopup.style.top = '25%';
+                    scorePopup.textContent = '+15';
+                    scorePopup.style.animation = 'scoreFloat 1s ease-out forwards';
+                }, 200);
+                
+                // Capybara celebrates
+                capybara.className = 'tut-capybara celebrating';
+                
+                // Show sparkles
+                showSparkles();
+                
+                // Show celebration bubble
+                setTimeout(() => {
+                    bubble.textContent = currentLang === 'en' ? 'Great shot! 🎉' : '好棒！🎉';
+                    bubble.style.opacity = '1';
+                    bubble.style.transform = 'scale(1)';
+                }, 400);
+                
+                // Show confetti
+                showConfetti();
+                
+                // Loop the animation
+                tutorialAnimationId = setTimeout(() => {
+                    resetTutorialElements();
+                    setTimeout(playTutorialAnimation, 500);
+                }, 3500);
+            }
+        }
+        
+        function showSparkles() {
+            for (let i = 1; i <= 4; i++) {
+                setTimeout(() => {
+                    const sparkle = document.getElementById('sparkle' + i);
+                    if (sparkle) {
+                        sparkle.classList.remove('active');
+                        void sparkle.offsetWidth; // Trigger reflow
+                        sparkle.classList.add('active');
+                    }
+                }, i * 150);
+            }
+        }
+        
+        function updateStepDisplay(step) {
+            document.getElementById('stepIcon').textContent = step.icon;
+            document.getElementById('stepTitle').textContent = step.title;
+            document.getElementById('stepDesc').textContent = step.desc;
+            
+            // Add animation
+            const display = document.getElementById('currentStepDisplay');
+            display.style.animation = 'none';
+            display.offsetHeight; // Trigger reflow
+            display.style.animation = 'bubbleAppear 0.3s ease-out';
+        }
+        
+        function updateStepIndicator(step) {
+            document.querySelectorAll('.step-dot').forEach((dot, index) => {
+                dot.classList.remove('active');
+                if (index + 1 < step) {
+                    dot.classList.add('completed');
+                } else if (index + 1 === step) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('completed');
+                }
+            });
+        }
+        
+        function showConfetti() {
+            const confetti = ['confetti1', 'confetti2', 'confetti3', 'confetti4'];
+            const colors = ['🎉', '🎊', '⭐', '✨', '🌟', '💫'];
+            
+            confetti.forEach((id, index) => {
+                const el = document.getElementById(id);
+                el.textContent = colors[Math.floor(Math.random() * colors.length)];
+                el.style.left = (60 + Math.random() * 30) + '%';
+                el.style.top = '30%';
+                el.style.opacity = '1';
+                el.style.animation = `confettiFall 1.5s ease-out ${index * 0.1}s forwards`;
+            });
+        }
+        
+        function replayTutorial() {
+            resetTutorialElements();
+            setTimeout(playTutorialAnimation, 300);
+        }
+        
+        function closeTutorial() {
+            document.getElementById('tutorialModal').classList.remove('active');
+            if (tutorialAnimationId) {
+                clearTimeout(tutorialAnimationId);
+            }
+            resetTutorialElements();
+        }
+        
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('langEn').classList.toggle('active', lang === 'en');
+            document.getElementById('langZh').classList.toggle('active', lang === 'zh');
+            
+            const t = translations[lang];
+            Object.keys(t).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.textContent = t[key];
+            });
+        }
+        
+        // Audio
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); }
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            switch(type) {
+                case 'pop': osc.frequency.setValueAtTime(600, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); break;
+                case 'bomb': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.3); gain.gain.setValueAtTime(0.4, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); osc.start(); osc.stop(audioCtx.currentTime + 0.3); break;
+                case 'combo': osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15); osc.start(); osc.stop(audioCtx.currentTime + 0.15); break;
+                case 'special': osc.type = 'sine'; osc.frequency.setValueAtTime(523, audioCtx.currentTime); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); osc.start(); osc.stop(audioCtx.currentTime + 0.3); break;
+                case 'throw': osc.type = 'triangle'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1); gain.gain.setValueAtTime(0.15, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); break;
+            }
+        }
+        
+        // Background Music System
+        let musicPlaying = false;
+        let musicInterval = null;
+        let masterGain = null;
+        
+        function startBackgroundMusic() {
+            if (!audioCtx || musicPlaying) return;
+            musicPlaying = true;
+            const musicBtn = document.getElementById('musicToggle');
+            if (musicBtn) {
+                musicBtn.classList.remove('muted');
+                musicBtn.textContent = '🎵';
+            }
+            
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            masterGain.connect(audioCtx.destination);
+            
+            const melody = [
+                { note: 523, duration: 0.3 }, { note: 587, duration: 0.3 }, { note: 659, duration: 0.3 },
+                { note: 698, duration: 0.3 }, { note: 784, duration: 0.6 }, { note: 784, duration: 0.3 },
+                { note: 698, duration: 0.3 }, { note: 659, duration: 0.3 }, { note: 587, duration: 0.3 },
+                { note: 523, duration: 0.6 }, { note: 659, duration: 0.3 }, { note: 784, duration: 0.3 },
+                { note: 880, duration: 0.6 }, { note: 784, duration: 0.3 }, { note: 659, duration: 0.3 },
+                { note: 523, duration: 0.6 },
+            ];
+            
+            let noteIndex = 0;
+            
+            function playNextNote() {
+                if (!musicPlaying || !audioCtx) return;
+                const note = melody[noteIndex];
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(note.note, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + note.duration * 0.9);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start();
+                osc.stop(audioCtx.currentTime + note.duration);
+                
+                const bassOsc = audioCtx.createOscillator();
+                const bassGain = audioCtx.createGain();
+                bassOsc.type = 'triangle';
+                bassOsc.frequency.setValueAtTime(note.note / 2, audioCtx.currentTime);
+                bassGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                bassGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + note.duration * 0.8);
+                bassOsc.connect(bassGain);
+                bassGain.connect(masterGain);
+                bassOsc.start();
+                bassOsc.stop(audioCtx.currentTime + note.duration);
+                
+                noteIndex = (noteIndex + 1) % melody.length;
+                musicInterval = setTimeout(playNextNote, note.duration * 1000);
+            }
+            
+            playNextNote();
+        }
+        
+        function toggleMusic() {
+            initAudio();
+            if (musicPlaying) {
+                stopBackgroundMusic();
+            } else {
+                startBackgroundMusic();
+            }
+        }
+        
+        // Game state
+        let gameMode = 'classic';
+        let score = 0, dartsRemaining = 25, dartsThrown = 0, balloonsPopped = 0;
+        let balloons = [], isThrowingDart = false;
+        let combo = 0, bestCombo = 0, comboTimer = null, multiplier = 1;
+        let isFrozen = false, freezeTimer = null;
+        let gameTimer = null, timeRemaining = 90;
+        let isPowerCharging = false, powerLevel = 0, powerInterval = null;
+        let mouseX = 0, mouseY = 0, bgBalloonInterval, lives = 3;
+        
+        // VS Mode
+        let currentPlayer = 1, p1Score = 0, p2Score = 0, p1Darts = 15, p2Darts = 15;
+        
+        function selectMode(mode) {
+            gameMode = mode;
+            document.querySelectorAll('.mode-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.mode === mode);
+            });
+        }
+        
+        function startGame() {
+            initAudio();
+            startBackgroundMusic();
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('gameScreen').classList.add('active');
+            initializeGame();
+        }
+        
+        function initializeGame() {
+            score = 0; dartsThrown = 0; balloonsPopped = 0;
+            combo = 0; bestCombo = 0; multiplier = 1;
+            isFrozen = false; isPowerCharging = false; powerLevel = 0;
+            
+            // Hide/show appropriate HUD
+            document.getElementById('normalHud').style.display = gameMode === 'versus' ? 'none' : 'flex';
+            document.getElementById('vsHud').style.display = gameMode === 'versus' ? 'flex' : 'none';
+            
+            // Show/hide lives display
+            const livesDisplay = document.getElementById('livesDisplay');
+            if (livesDisplay) livesDisplay.style.display = (gameMode === 'timeToAttack') ? 'block' : 'none';
+            
+            if (gameMode === 'classic') {
+                dartsRemaining = 25;
+                lives = 999;
+                document.getElementById('timerBar').classList.remove('active');
+            } else if (gameMode === 'timeToAttack') {
+                dartsRemaining = 999;
+                timeRemaining = 60;
+                lives = 3;
+                document.getElementById('timerBar').classList.add('active');
+                document.getElementById('livesValue').textContent = lives;
+                startTimer();
+            } else if (gameMode === 'versus') {
+                currentPlayer = 1;
+                p1Score = 0; p2Score = 0;
+                p1Darts = 15; p2Darts = 15;
+                dartsRemaining = p1Darts;
+                lives = 999;
+                document.getElementById('timerBar').classList.remove('active');
+                updateVsHud();
+            }
+            
+            updateHUD();
+            createDecorations();
+            createBalloons();
+            startRotation();
+            createFloatingBalloons();
+            
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mousedown', handleMouseDown);
+            document.addEventListener('mouseup', handleMouseUp);
+            document.getElementById('crosshair').style.display = 'block';
+        }
+        
+        function updateVsHud() {
+            document.getElementById('p1Score').textContent = p1Score;
+            document.getElementById('p2Score').textContent = p2Score;
+            document.getElementById('p1Turn').classList.toggle('active', currentPlayer === 1);
+            document.getElementById('p2Turn').classList.toggle('active', currentPlayer === 2);
+            
+            const t = translations[currentLang];
+            document.getElementById('p1Name').textContent = t.p1Name;
+            document.getElementById('p2Name').textContent = t.p2Name;
+        }
+        
+        function handleMouseMove(e) {
+            mouseX = e.clientX; mouseY = e.clientY;
+            const crosshair = document.getElementById('crosshair');
+            crosshair.style.left = mouseX + 'px';
+            crosshair.style.top = mouseY + 'px';
+        }
+        
+        function handleMouseDown(e) {
+            // Don't charge if clicking on buttons
+            if (e.target.closest('.back-to-menu') || e.target.closest('.music-toggle') || e.target.closest('button')) {
+                return;
+            }
+            
+            if (isThrowingDart || dartsRemaining <= 0) return;
+            isPowerCharging = true;
+            powerLevel = 0;
+            
+            // Animate capybara charging
+            const capybara = document.getElementById('capybaraHolder');
+            if (capybara) capybara.classList.add('charging');
+            
+            // Update instruction
+            const instruction = document.getElementById('chargeInstruction');
+            if (instruction) instruction.textContent = currentLang === 'en' ? '⚡ CHARGING...' : '⚡ 蓄力中...';
+            
+            powerInterval = setInterval(() => {
+                powerLevel = Math.min(powerLevel + 2, 100);
+                document.getElementById('powerFill').style.width = powerLevel + '%';
+            }, 20);
+        }
+        
+        function handleMouseUp(e) {
+            if (!isPowerCharging) return;
+            isPowerCharging = false;
+            clearInterval(powerInterval);
+            
+            // Animate capybara throwing
+            const capybara = document.getElementById('capybaraHolder');
+            if (capybara) {
+                capybara.classList.remove('charging');
+                if (powerLevel >= 20) {
+                    capybara.classList.add('throwing');
+                    setTimeout(() => capybara.classList.remove('throwing'), 300);
+                }
+            }
+            
+            // Reset instruction
+            const instruction = document.getElementById('chargeInstruction');
+            if (instruction) instruction.textContent = currentLang === 'en' ? '🖱️ HOLD TO CHARGE' : '🖱️ 按住蓄力';
+            
+            if (powerLevel >= 20) throwDartAtPosition(mouseX, mouseY, powerLevel);
+            document.getElementById('powerFill').style.width = '0%';
+            powerLevel = 0;
+        }
+        
+        function createDecorations() {
+            const lightsContainer = document.getElementById('stringLights');
+            lightsContainer.innerHTML = '';
+            const lightColors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#DDA0DD', '#87CEEB'];
+            for (let i = 0; i < 25; i++) {
+                const light = document.createElement('div');
+                light.className = 'light-bulb';
+                light.style.left = (i * 4.2) + '%';
+                light.style.top = (Math.sin(i * 0.5) * 8 + 8) + 'px';
+                light.style.background = lightColors[i % lightColors.length];
+                light.style.animationDelay = (i * 0.1) + 's';
+                lightsContainer.appendChild(light);
+            }
+            
+            const toyShelf = document.getElementById('toyShelf');
+            toyShelf.innerHTML = '';
+            ['🧸', '🐻', '🦁', '🐰', '🐼', '🦊', '🐶', '🐱', '🦄', '🐘', '🦒', '🐵', '🐷', '🌟', '🎁'].forEach((toy, i) => {
+                const el = document.createElement('div');
+                el.className = 'stuffed-toy';
+                el.textContent = toy;
+                el.style.animationDelay = (i * 0.1) + 's';
+                toyShelf.appendChild(el);
+            });
+            
+            const leftPrizes = document.getElementById('leftPrizes');
+            const rightPrizes = document.getElementById('rightPrizes');
+            leftPrizes.innerHTML = ''; rightPrizes.innerHTML = '';
+            ['🧸', '🎁', '🌟', '🦄', '🎀', '🏆'].forEach(t => { const el = document.createElement('div'); el.className = 'prize-toy'; el.textContent = t; leftPrizes.appendChild(el); });
+            ['🐻', '🎪', '⭐', '🎈', '🎊', '🥇'].forEach(t => { const el = document.createElement('div'); el.className = 'prize-toy'; el.textContent = t; rightPrizes.appendChild(el); });
+        }
+        
+        function createBalloons() {
+            const container = document.getElementById('balloonContainer');
+            container.innerHTML = ''; balloons = [];
+            const colors = ['balloon-1', 'balloon-2', 'balloon-3', 'balloon-4', 'balloon-5', 'balloon-6'];
+            const centerX = 175, centerY = 175, balloonSize = 35, balloonOffset = balloonSize / 2;
+            
+            // Fill the dartboard with many balloons
+            const rings = [
+                { count: 24, radius: 160 }, 
+                { count: 22, radius: 140 }, 
+                { count: 20, radius: 120 },
+                { count: 18, radius: 100 }, 
+                { count: 14, radius: 80 },
+                { count: 12, radius: 60 },
+                { count: 8, radius: 40 },
+                { count: 4, radius: 20 }
+            ];
+            
+            let balloonIndex = 0;
+            const totalBalloons = 122; // Sum of all rings
+            
+            // More bombs for timeToAttack mode
+            const isTimeToAttack = gameMode === 'timeToAttack';
+            const bombCount = isTimeToAttack ? 25 : 10;
+            const starCount = 5, freezeCount = 4, multiplierCount = 4, goldCount = 4;
+            
+            const specialIndices = { bomb: new Set(), star: new Set(), freeze: new Set(), multiplier: new Set(), gold: new Set() };
+            while (specialIndices.bomb.size < bombCount) specialIndices.bomb.add(Math.floor(Math.random() * totalBalloons));
+            while (specialIndices.star.size < starCount) { const idx = Math.floor(Math.random() * totalBalloons); if (!specialIndices.bomb.has(idx)) specialIndices.star.add(idx); }
+            while (specialIndices.freeze.size < freezeCount) { const idx = Math.floor(Math.random() * totalBalloons); if (!specialIndices.bomb.has(idx) && !specialIndices.star.has(idx)) specialIndices.freeze.add(idx); }
+            while (specialIndices.multiplier.size < multiplierCount) { const idx = Math.floor(Math.random() * totalBalloons); if (!specialIndices.bomb.has(idx) && !specialIndices.star.has(idx) && !specialIndices.freeze.has(idx)) specialIndices.multiplier.add(idx); }
+            while (specialIndices.gold.size < goldCount) { const idx = Math.floor(Math.random() * totalBalloons); if (!specialIndices.bomb.has(idx) && !specialIndices.star.has(idx) && !specialIndices.freeze.has(idx) && !specialIndices.multiplier.has(idx)) specialIndices.gold.add(idx); }
+            
+            rings.forEach((ring, ringIndex) => {
+                const angleStep = (Math.PI * 2) / ring.count;
+                // Offset each ring to stagger the balloons
+                const startAngle = (ringIndex % 2) * (angleStep / 2);
+                for (let i = 0; i < ring.count; i++) {
+                    if (balloonIndex >= totalBalloons) break;
+                    const angle = startAngle + i * angleStep;
+                    const x = centerX + Math.cos(angle) * ring.radius;
+                    const y = centerY + Math.sin(angle) * ring.radius;
+                    const balloon = document.createElement('div');
+                    balloon.className = 'balloon ' + colors[balloonIndex % colors.length];
+                    balloon.style.left = (x - balloonOffset) + 'px';
+                    balloon.style.top = (y - balloonOffset) + 'px';
+                    
+                    let value, type = 'normal';
+                    if (specialIndices.bomb.has(balloonIndex)) { type = 'bomb'; value = -30; balloon.classList.add('bomb'); balloon.textContent = '💣'; }
+                    else if (specialIndices.star.has(balloonIndex)) { type = 'star'; value = 25; balloon.classList.add('star'); balloon.textContent = '⭐'; }
+                    else if (specialIndices.freeze.has(balloonIndex)) { type = 'freeze'; value = 15; balloon.classList.add('freeze'); balloon.textContent = '❄'; }
+                    else if (specialIndices.multiplier.has(balloonIndex)) { type = 'multiplier'; value = 10; balloon.classList.add('multiplier'); balloon.textContent = '2x'; }
+                    else if (specialIndices.gold.has(balloonIndex)) { type = 'gold'; value = 20; balloon.classList.add('gold'); balloon.textContent = '20'; }
+                    else { value = [5, 10, 15][Math.floor(Math.random() * 3)]; balloon.textContent = value; }
+                    
+                    balloon.dataset.index = balloonIndex;
+                    container.appendChild(balloon);
+                    balloons.push({ element: balloon, value: value, type: type, popped: false, x: x, y: y });
+                    balloonIndex++;
+                }
+            });
+            
+            // Update dart display
+            updateDartDisplay();
+        }
+        
+        function updateDartDisplay() {
+            const dartHolder = document.getElementById('dartHolder');
+            if (!dartHolder) return;
+            
+            let dartsToShow = gameMode === 'versus' ? 
+                (currentPlayer === 1 ? p1Darts : p2Darts) : dartsRemaining;
+            
+            if (dartsToShow > 12) dartsToShow = 12; // Max display 12
+            
+            dartHolder.innerHTML = '';
+            for (let i = 0; i < dartsToShow; i++) {
+                const dart = document.createElement('div');
+                dart.className = 'dart-icon';
+                dart.style.animationDelay = (i * 0.08) + 's';
+                dartHolder.appendChild(dart);
+            }
+        }
+        
+        function startRotation() {
+            const board = document.getElementById('rotatingBoard');
+            board.style.animation = 'none';
+            board.offsetHeight;
+            board.style.animation = `rotateBoard ${isFrozen ? '999999' : '12'}s linear infinite`;
+        }
+        
+        function startTimer() {
+            gameTimer = setInterval(() => {
+                timeRemaining--;
+                document.getElementById('timerFill').style.width = (timeRemaining / 60 * 100) + '%';
+                if (timeRemaining <= 0) { clearInterval(gameTimer); endGame(); }
+            }, 1000);
+        }
+        
+        function createFloatingBalloons() {
+            const container = document.getElementById('bgBalloons');
+            bgBalloonInterval = setInterval(() => {
+                if (document.getElementById('gameScreen').classList.contains('active')) {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'bg-balloon';
+                    balloon.textContent = '🎈';
+                    balloon.style.left = Math.random() * 100 + '%';
+                    balloon.style.animationDuration = (6 + Math.random() * 4) + 's';
+                    balloon.style.filter = `hue-rotate(${Math.random() * 360}deg)`;
+                    container.appendChild(balloon);
+                    setTimeout(() => balloon.remove(), 12000);
+                }
+            }, 1000);
+        }
+        
+        function throwDartAtPosition(targetX, targetY, power) {
+            if (dartsRemaining <= 0 || isThrowingDart) return;
+            isThrowingDart = true;
+            dartsRemaining--;
+            dartsThrown++;
+            
+            if (gameMode === 'versus') {
+                if (currentPlayer === 1) p1Darts--; else p2Darts--;
+            }
+            
+            updateHUD();
+            updateDartDisplay();
+            playSound('throw');
+            
+            // Get dartboard center position
+            const dartboardArea = document.querySelector('.dartboard-area');
+            const dartboardRect = dartboardArea.getBoundingClientRect();
+            const dartboardCenterX = dartboardRect.left + dartboardRect.width / 2;
+            const dartboardCenterY = dartboardRect.top + dartboardRect.height / 2;
+            
+            // Calculate target - blend between mouse position and dartboard center based on accuracy
+            const accuracy = 0.3 + (power / 100) * 0.5; // 30-80% accuracy based on power
+            const finalTargetX = dartboardCenterX + (targetX - dartboardCenterX) * accuracy;
+            const finalTargetY = dartboardCenterY + (targetY - dartboardCenterY) * accuracy;
+            
+            const dart = document.createElement('div');
+            dart.className = 'dart-projectile';
+            dart.innerHTML = '<div class="dart-body"></div><div class="dart-shaft"></div>';
+            
+            // Start from capybara position at bottom center
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight - 100;
+            dart.style.left = startX + 'px'; dart.style.top = startY + 'px';
+            document.getElementById('gameScreen').appendChild(dart);
+            
+            const duration = 400 - (power * 2), startTime = Date.now();
+            function animateDart() {
+                const elapsed = Date.now() - startTime, progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const currentX = startX + (finalTargetX - startX) * eased;
+                const currentY = startY + (finalTargetY - startY) * eased;
+                dart.style.left = currentX + 'px';
+                dart.style.top = currentY + 'px';
+                dart.style.transform = `rotate(${Math.atan2(finalTargetY - startY, finalTargetX - startX) * (180 / Math.PI)}deg)`;
+                if (progress < 1) requestAnimationFrame(animateDart);
+                else {
+                    checkHit(finalTargetX, finalTargetY);
+                    setTimeout(() => { dart.remove(); isThrowingDart = false; checkGameEnd(); }, 100);
+                }
+            }
+            animateDart();
+        }
+        
+        function checkHit(x, y) {
+            const board = document.getElementById('rotatingBoard');
+            const style = window.getComputedStyle(board), matrix = style.transform;
+            let boardAngle = 0;
+            if (matrix !== 'none') { const v = matrix.split('(')[1].split(')')[0].split(','); boardAngle = Math.atan2(parseFloat(v[1]), parseFloat(v[0])); }
+            
+            const dartboardArea = document.querySelector('.dartboard-area');
+            const rect = dartboardArea.getBoundingClientRect();
+            const screenCenterX = rect.left + rect.width / 2, screenCenterY = rect.top + rect.height / 2;
+            const boardCenter = 175; // Center of 350px board
+            
+            let closestBalloon = null, closestDist = 30;
+            balloons.forEach(balloon => {
+                if (balloon.popped) return;
+                const relX = balloon.x - boardCenter, relY = balloon.y - boardCenter;
+                const rotatedX = screenCenterX + (relX * Math.cos(boardAngle) - relY * Math.sin(boardAngle));
+                const rotatedY = screenCenterY + (relX * Math.sin(boardAngle) + relY * Math.cos(boardAngle));
+                const dist = Math.sqrt(Math.pow(x - rotatedX, 2) + Math.pow(y - rotatedY, 2));
+                if (dist < closestDist) { closestDist = dist; closestBalloon = balloon; }
+            });
+            
+            if (closestBalloon) popBalloon(closestBalloon);
+            else resetCombo();
+        }
+        
+        function popBalloon(balloon) {
+            if (balloon.popped) return;
+            balloon.popped = true;
+            balloon.element.classList.add('popped');
+            balloonsPopped++;
+            
+            const rect = balloon.element.getBoundingClientRect();
+            const popX = rect.left + rect.width / 2, popY = rect.top + rect.height / 2;
+            let points = balloon.value * multiplier;
+            
+            switch (balloon.type) {
+                case 'bomb':
+                    playSound('bomb');
+                    if (gameMode === 'versus') { if (currentPlayer === 1) p1Score += points; else p2Score += points; }
+                    else { score += points; if (score < 0) score = 0; }
+                    createExplosion(popX, popY, 'bomb');
+                    shakeScreen();
+                    showScorePopup(points, popX, popY, 'negative');
+                    resetCombo();
+                    if (gameMode === 'timeToAttack') { 
+                        lives--; 
+                        document.getElementById('livesValue').textContent = lives;
+                        if (lives <= 0) endGame(); 
+                    }
+                    break;
+                case 'star':
+                    playSound('special');
+                    if (gameMode === 'versus') { if (currentPlayer === 1) p1Score += points; else p2Score += points; }
+                    else score += points;
+                    createExplosion(popX, popY, 'star');
+                    showScorePopup(points, popX, popY, 'bonus');
+                    incrementCombo();
+                    chainPop(balloon);
+                    break;
+                case 'freeze':
+                    playSound('special');
+                    if (gameMode === 'versus') { if (currentPlayer === 1) p1Score += points; else p2Score += points; }
+                    else score += points;
+                    createExplosion(popX, popY, 'normal');
+                    showScorePopup('❄ FREEZE!', popX, popY, 'bonus');
+                    activateFreeze();
+                    incrementCombo();
+                    break;
+                case 'multiplier':
+                    playSound('special');
+                    if (gameMode === 'versus') { if (currentPlayer === 1) p1Score += points; else p2Score += points; }
+                    else score += points;
+                    createExplosion(popX, popY, 'normal');
+                    multiplier = Math.min(multiplier + 1, 5);
+                    showScorePopup(`${multiplier}x!`, popX, popY, 'bonus');
+                    incrementCombo();
+                    break;
+                default:
+                    playSound('pop');
+                    if (gameMode === 'versus') { if (currentPlayer === 1) p1Score += points; else p2Score += points; }
+                    else score += points;
+                    createExplosion(popX, popY, 'normal');
+                    showScorePopup(points, popX, popY, balloon.type === 'gold' ? 'bonus' : '');
+                    incrementCombo();
+            }
+            
+            createParticles(popX, popY, balloon.type === 'bomb' ? '#FF4500' : '#FFD700');
+            updateHUD();
+            setTimeout(() => balloon.element.remove(), 300);
+        }
+        
+        function chainPop(starBalloon) {
+            const nearby = balloons.filter(b => {
+                if (b.popped || b === starBalloon) return false;
+                return Math.sqrt(Math.pow(b.x - starBalloon.x, 2) + Math.pow(b.y - starBalloon.y, 2)) < 80 && b.type !== 'bomb';
+            });
+            nearby.slice(0, 5).forEach((b, i) => setTimeout(() => popBalloon(b), i * 100));
+        }
+        
+        function activateFreeze() {
+            isFrozen = true;
+            document.getElementById('rotatingBoard').classList.add('frozen');
+            document.getElementById('frozenOverlay').classList.add('active');
+            clearTimeout(freezeTimer);
+            freezeTimer = setTimeout(() => {
+                isFrozen = false;
+                document.getElementById('rotatingBoard').classList.remove('frozen');
+                document.getElementById('frozenOverlay').classList.remove('active');
+                startRotation();
+            }, 5000);
+        }
+        
+        function incrementCombo() {
+            combo++;
+            if (combo > bestCombo) bestCombo = combo;
+            clearTimeout(comboTimer);
+            comboTimer = setTimeout(resetCombo, 2000);
+            if (combo >= 3) { playSound('combo'); document.getElementById('comboDisplay').classList.add('combo'); setTimeout(() => document.getElementById('comboDisplay').classList.remove('combo'), 300); }
+            if (combo === 5 || combo === 10 || combo === 15 || combo === 20) showBigCombo(combo);
+            updateHUD();
+        }
+        
+        function resetCombo() { combo = 0; multiplier = 1; updateHUD(); }
+        
+        function showBigCombo(num) {
+            const el = document.getElementById('bigCombo');
+            el.textContent = `🔥 COMBO x${num}! 🔥`;
+            el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+        }
+        
+        function createExplosion(x, y, type) {
+            const exp = document.createElement('div');
+            exp.className = `explosion ${type}`;
+            exp.style.left = x + 'px'; exp.style.top = y + 'px';
+            document.getElementById('gameScreen').appendChild(exp);
+            setTimeout(() => exp.remove(), 600);
+        }
+        
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = color;
+                const angle = (Math.PI * 2 * i) / 8, dist = 30 + Math.random() * 20;
+                p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+                document.getElementById('gameScreen').appendChild(p);
+                setTimeout(() => p.remove(), 500);
+            }
+        }
+        
+        function showScorePopup(text, x, y, type = '') {
+            const popup = document.createElement('div');
+            popup.className = `score-popup ${type}`;
+            popup.textContent = typeof text === 'number' ? (text >= 0 ? '+' + text : text) : text;
+            popup.style.left = x + 'px'; popup.style.top = y + 'px';
+            document.getElementById('gameScreen').appendChild(popup);
+            setTimeout(() => popup.remove(), 800);
+        }
+        
+        function shakeScreen() {
+            document.getElementById('gameContainer').classList.add('shake');
+            setTimeout(() => document.getElementById('gameContainer').classList.remove('shake'), 300);
+        }
+        
+        function updateHUD() {
+            if (gameMode === 'versus') {
+                updateVsHud();
+            } else {
+                document.getElementById('scoreValue').textContent = score;
+                document.getElementById('dartsValue').textContent = gameMode === 'classic' ? dartsRemaining : (gameMode === 'timeToAttack' ? `❤️${lives}` : '∞');
+            }
+            document.getElementById('comboValue').textContent = combo > 1 ? `x${combo}` : 'x1';
+            document.getElementById('bestCombo').textContent = `x${bestCombo}`;
+        }
+        
+        function checkGameEnd() {
+            if (gameMode === 'classic' && dartsRemaining <= 0) { setTimeout(endGame, 500); return; }
+            if (gameMode === 'timeToAttack' && lives <= 0) { endGame(); return; }
+            if (gameMode === 'versus') {
+                if (currentPlayer === 1 && p1Darts <= 0) { currentPlayer = 2; dartsRemaining = p2Darts; updateVsHud(); }
+                else if (currentPlayer === 2 && p2Darts <= 0) { setTimeout(endGame, 500); }
+            }
+            
+            const remaining = balloons.filter(b => !b.popped && b.type !== 'bomb').length;
+            if (remaining === 0) setTimeout(endGame, 500);
+        }
+        
+        function endGame() {
+            clearInterval(gameTimer); clearInterval(bgBalloonInterval);
+            clearTimeout(comboTimer); clearTimeout(freezeTimer);
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mousedown', handleMouseDown);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.getElementById('crosshair').style.display = 'none';
+            
+            const t = translations[currentLang];
+            
+            if (gameMode === 'versus') {
+                if (p1Score > p2Score) document.getElementById('gameOverTitle').textContent = t.p1Wins;
+                else if (p2Score > p1Score) document.getElementById('gameOverTitle').textContent = t.p2Wins;
+                else document.getElementById('gameOverTitle').textContent = t.tie;
+                document.getElementById('finalScore').textContent = `P1: ${p1Score} | P2: ${p2Score}`;
+            } else {
+                document.getElementById('gameOverTitle').textContent = t.gameOverTitle;
+                document.getElementById('finalScore').textContent = score;
+            }
+            
+            document.getElementById('statsPopped').textContent = balloonsPopped;
+            document.getElementById('statsBestCombo').textContent = `x${bestCombo}`;
+            document.getElementById('statsAccuracy').textContent = dartsThrown > 0 ? Math.round((balloonsPopped / dartsThrown) * 100) + '%' : '0%';
+            
+            const finalScore = gameMode === 'versus' ? Math.max(p1Score, p2Score) : score;
+            let prize = '🍭 ' + t.prizeName5;
+            if (finalScore >= 1000) { prize = '👑 ' + t.prizeName1; createConfetti(); celebrateToys(); }
+            else if (finalScore >= 500) { prize = '🥇 ' + t.prizeName2; createConfetti(); }
+            else if (finalScore >= 250) { prize = '🥈 ' + t.prizeName3; }
+            else if (finalScore >= 100) { prize = '🥉 ' + t.prizeName4; }
+            
+            document.getElementById('prizeWon').textContent = '🏆 ' + prize;
+            document.getElementById('gameOverScreen').classList.add('active');
+        }
+        
+        function celebrateToys() {
+            document.querySelectorAll('.stuffed-toy').forEach((toy, i) => {
+                setTimeout(() => toy.classList.add('won'), i * 100);
+            });
+        }
+        
+        function createConfetti() {
+            const colors = ['#e63946', '#FFD700', '#4169E1', '#32CD32', '#FF1493', '#4ECDC4'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.style.left = Math.random() * 100 + '%';
+                    c.style.top = '-10px';
+                    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    document.getElementById('gameScreen').appendChild(c);
+                    setTimeout(() => c.remove(), 2500);
+                }, i * 30);
+            }
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOverScreen').classList.remove('active');
+            document.getElementById('bgBalloons').innerHTML = '';
+            initializeGame();
+        }
+        
+        // Confirm back to menu
+        function confirmBackToMenu() {
+            const msg = currentLang === 'en' ? 
+                'Are you sure you want to quit? Your progress will be lost!' : 
+                '確定要退出嗎？你的進度將會丟失！';
+            if (confirm(msg)) {
+                goToMenu();
+            }
+        }
+        
+        function goToMenu() {
+            // Stop music and timers
+            stopBackgroundMusic();
+            if (gameTimer) clearInterval(gameTimer);
+            if (freezeTimer) clearTimeout(freezeTimer);
+            if (bgBalloonInterval) clearInterval(bgBalloonInterval);
+            if (powerInterval) clearInterval(powerInterval);
+            
+            // Reset power state
+            isPowerCharging = false;
+            powerLevel = 0;
+            isThrowingDart = false;
+            
+            // Remove event listeners
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mousedown', handleMouseDown);
+            document.removeEventListener('mouseup', handleMouseUp);
+            
+            // Hide crosshair
+            document.getElementById('crosshair').style.display = 'none';
+            
+            document.getElementById('gameOverScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('mainMenu').style.display = 'flex';
+            document.getElementById('bgBalloons').innerHTML = '';
+        }
+        
+        function stopBackgroundMusic() {
+            musicPlaying = false;
+            if (musicInterval) {
+                clearTimeout(musicInterval);
+                musicInterval = null;
+            }
+            const musicBtn = document.getElementById('musicToggle');
+            if (musicBtn) {
+                musicBtn.classList.add('muted');
+                musicBtn.textContent = '🔇';
+            }
+        }
+        
+        const style = document.createElement('style');
+        style.textContent = `@keyframes rotateBoard { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
+        document.head.appendChild(style);
+        
+        // Add back to menu button listener
+        document.getElementById('backToMenuBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            confirmBackToMenu();
+        });
+        
+        setLanguage('en');
+    </script>
+</body>
+</html>
